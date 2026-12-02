@@ -11,7 +11,10 @@ Class {
 
 { #category : 'adding' }
 OPUMLManyToManyLinks >> addOppositeTo: anObject [
-	(anObject perform: oppositeSelector) add: owner
+
+	| opposite |
+	opposite := anObject perform: oppositeSelector.
+	(opposite includes: owner) ifFalse: [ opposite uncheckedAdd: owner ]
 ]
 
 { #category : 'adding' }

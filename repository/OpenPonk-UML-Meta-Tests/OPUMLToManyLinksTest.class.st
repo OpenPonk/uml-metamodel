@@ -101,6 +101,78 @@ OPUMLToManyLinksTest >> testCreate [
 ]
 
 { #category : 'tests' }
+OPUMLToManyLinksTest >> testLegacyThreeFieldStonDeserialization [
+
+	| legacySton restored restoredReview extraReview |
+	legacySton := 'OPUMLTestBook{#reviews:OPUMLToManyLinks{#owner:@1,#collection:OrderedCollection[OPUMLTestReview{#book:@1}],#oppositeSelector:#''book:''}}'.
+	restored := STON fromString: legacySton.
+	self assert: restored reviews class identicalTo: OPUMLToManyLinks.
+	self assert: restored reviews owner identicalTo: restored.
+	self assert: restored reviews oppositeSelector equals: #book:.
+	self assert: restored reviews slotSelector equals: nil.
+	self deny: restored reviews isComposite description: 'Legacy STON payload must default isComposite to false'.
+	self deny: restored reviews isNamespaceMember description: 'Legacy STON payload must default isNamespaceMember to false'.
+	self assert: restored reviews supersetSelectors equals: #(  ).
+	self assert: restored reviews size equals: 1.
+	restoredReview := restored reviews first.
+	self assert: restoredReview book identicalTo: restored.
+	extraReview := OPUMLTestReview new.
+	restored reviews add: extraReview.
+	self assert: extraReview book identicalTo: restored.
+	restored reviews remove: restoredReview.
+	self assert: restoredReview book equals: nil.
+	self assert: restored reviews asArray equals: { extraReview }
+]
+
+{ #category : 'tests' }
+OPUMLToManyLinksTest >> testNonNavigableLinkAddRemoveAndStonRoundtrip [
+
+	| owner child1 child2 links ston restored |
+	owner := OPUMLTestCompositeElement new.
+	child1 := OPUMLTestCompositeElement new.
+	child2 := OPUMLTestCompositeElement new.
+	links := (OPUMLToManyLinks on: owner)
+		         slotSelector: #packagedElements;
+		         beComposite;
+		         beNamespaceMember;
+		         supersetSelectors: #( #ownedElements );
+		         yourself.
+	self assert: links oppositeSelector equals: nil.
+	self assert: links slotSelector equals: #packagedElements.
+	self assert: links isComposite description: 'beComposite must set isComposite to true'.
+	self assert: links isNamespaceMember description: 'beNamespaceMember must set isNamespaceMember to true'.
+	self assert: links supersetSelectors equals: #( #ownedElements ).
+	ston := STON toString: links.
+	restored := STON fromString: ston.
+	self assert: restored oppositeSelector equals: nil.
+	self assert: restored slotSelector equals: #packagedElements.
+	self assert: restored isComposite description: 'STON roundtrip must preserve isComposite'.
+	self assert: restored isNamespaceMember description: 'STON roundtrip must preserve isNamespaceMember'.
+	self assert: restored supersetSelectors equals: #( #ownedElements ).
+	links := (OPUMLToManyLinks on: owner)
+		         slotSelector: #packagedElements;
+		         beComposite;
+		         beNamespaceMember;
+		         yourself.
+	links
+		add: child1;
+		add: child2.
+	self assert: links asArray equals: {
+			child1.
+			child2 }.
+	self assert: child1 compositeOwner identicalTo: owner.
+	self assert: child1 compositeOwnerProperty equals: #packagedElements.
+	self
+		assert: child1 compositeOwnerIsNamespaceMember
+		description: 'Namespace-member composite slot must mark child as namespace member'.
+	links remove: child1.
+	self assert: links asArray equals: { child2 }.
+	self assert: child1 compositeOwner equals: nil.
+	self assert: child1 compositeOwnerProperty equals: nil.
+	self deny: child1 compositeOwnerIsNamespaceMember description: 'Detached child must clear compositeOwnerIsNamespaceMember'
+]
+
+{ #category : 'tests' }
 OPUMLToManyLinksTest >> testRemove [
 	| book review |
 	book := OPUMLTestBook new.
@@ -166,6 +238,45 @@ OPUMLToManyLinksTest >> testRemoveReturnsRemovedObject [
 ]
 
 { #category : 'tests' }
+OPUMLToManyLinksTest >> testReplaceAllWithReordersDeduplicatesAndDiffs [
+
+	| book review1 review2 review3 |
+	book := OPUMLTestBook new.
+	review1 := OPUMLTestReview new.
+	review2 := OPUMLTestReview new.
+	review3 := OPUMLTestReview new.
+	book reviews
+		add: review1;
+		add: review2.
+	book reviews replaceAllWith: {
+			review2.
+			review1.
+			review2 }.
+	self assert: book reviews asArray equals: {
+			review2.
+			review1 }.
+	self assert: review1 book identicalTo: book.
+	self assert: review2 book identicalTo: book.
+	book reviews replaceAllWith: book reviews.
+	self assert: book reviews asArray equals: {
+			review2.
+			review1 }.
+	book reviews replaceAllWith: {
+			review3.
+			review1 }.
+	self assert: book reviews asArray equals: {
+			review3.
+			review1 }.
+	self assert: review2 book equals: nil.
+	self assert: review3 book identicalTo: book.
+	self assert: review1 book identicalTo: book.
+	book reviews replaceAllWith: #(  ).
+	self assertEmpty: book reviews.
+	self assert: review1 book equals: nil.
+	self assert: review3 book equals: nil
+]
+
+{ #category : 'tests' }
 OPUMLToManyLinksTest >> testReset [
 	| book review review2 |
 	book := OPUMLTestBook new.
@@ -200,4 +311,17 @@ OPUMLToManyLinksTest >> testStonRoundtrip [
 	restored reviews remove: restoredReview.
 	self assert: restoredReview book equals: nil.
 	self assert: restored reviews asArray equals: { extraReview }
+]
+
+{ #category : 'tests' }
+OPUMLToManyLinksTest >> testUncheckedRemoveAbsentIsNoOp [
+
+	| book review1 review2 |
+	book := OPUMLTestBook new.
+	review1 := OPUMLTestReview new.
+	review2 := OPUMLTestReview new.
+	book reviews add: review1.
+	book reviews uncheckedRemove: review2.
+	self assert: book reviews asArray equals: { review1 }.
+	self assert: review1 book identicalTo: book
 ]
