@@ -72,9 +72,15 @@ OPUMLUsage >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLUsage >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLUsage >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -92,29 +98,28 @@ OPUMLUsage >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLUsage >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Relationship' }
 OPUMLUsage >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLUsage >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self clients do: [ :each | collectedElements addIfNotPresent: each ].
+	self suppliers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLUsage >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self clients asArray
 ]
 
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLUsage >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+{ #category : 'subsetting' }
+OPUMLUsage >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Dependency' }
@@ -129,12 +134,9 @@ OPUMLUsage >> suppliers: aNamedElement [
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLUsage >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLUsage >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self suppliers asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }

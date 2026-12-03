@@ -5,14 +5,13 @@ Class {
 	#name : 'OPUMLBehavior',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'redefinedBehaviors',
-		'specification',
-		'postconditions',
-		'ownedParameterSets',
-		'context',
-		'ownedParameters',
 		'isReentrant',
-		'preconditions'
+		'ownedParameters',
+		'ownedParameterSets',
+		'postconditions',
+		'preconditions',
+		'specification',
+		'redefinedBehaviors'
 	],
 	#category : 'OpenPonk-UML-Metamodel-CommonBehavior',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -31,12 +30,9 @@ OPUMLBehavior >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLBehavior >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLBehavior >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'operations - stubs' }
@@ -90,13 +86,7 @@ OPUMLBehavior >> collaborationUses: aCollaborationUse [
 { #category : 'accessing' }
 OPUMLBehavior >> context [
 	"The BehavioredClassifier that is the context for the execution of the Behavior. A Behavior that is directly owned as a nestedClassifier does not have a context. Otherwise, to determine the context of a Behavior, find the first BehavioredClassifier reached by following the chain of owner relationships from the Behavior, if any. If there is such a BehavioredClassifier, then it is the context, unless it is itself a Behavior with a non-empty context, in which case that is also the context for the original Behavior. For example, following this algorithm, the context of an entry Behavior in a StateMachine is the BehavioredClassifier that owns the StateMachine. The features of the context BehavioredClassifier as well as the Elements visible to the context Classifier are visible to the Behavior."
-	^ context
-]
-
-{ #category : 'accessing' }
-OPUMLBehavior >> context: aBehavioredClassifier [
-	"The BehavioredClassifier that is the context for the execution of the Behavior. A Behavior that is directly owned as a nestedClassifier does not have a context. Otherwise, to determine the context of a Behavior, find the first BehavioredClassifier reached by following the chain of owner relationships from the Behavior, if any. If there is such a BehavioredClassifier, then it is the context, unless it is itself a Behavior with a non-empty context, in which case that is also the context for the original Behavior. For example, following this algorithm, the context of an entry Behavior in a StateMachine is the BehavioredClassifier that owns the StateMachine. The features of the context BehavioredClassifier as well as the Elements visible to the context Classifier are visible to the Behavior."
-	context := aBehavioredClassifier
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -134,19 +124,17 @@ OPUMLBehavior >> extensions [
 	^ (sharedGeneralizations at: #Class) extensions
 ]
 
-{ #category : 'accessing - Class' }
-OPUMLBehavior >> extensions: anExtension [
-	(sharedGeneralizations at: #Class) extensions: anExtension
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLBehavior >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLBehavior >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity features ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - Classifier' }
@@ -169,29 +157,14 @@ OPUMLBehavior >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLBehavior >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLBehavior >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLBehavior >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLBehavior >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLBehavior >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -292,12 +265,23 @@ OPUMLBehavior >> isReentrant: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLBehavior >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLBehavior >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -323,11 +307,6 @@ OPUMLBehavior >> nameExpression: aStringExpression [
 { #category : 'accessing - NamedElement' }
 OPUMLBehavior >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLBehavior >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
 ]
 
 { #category : 'accessing - Class' }
@@ -380,14 +359,52 @@ OPUMLBehavior >> ownedConnectors: aConnector [
 	(sharedGeneralizations at: #StructuredClassifier) ownedConnectors: aConnector
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLBehavior >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLBehavior >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLBehavior >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLBehavior >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Class' }
@@ -403,35 +420,30 @@ OPUMLBehavior >> ownedOperations: anOperation [
 { #category : 'accessing' }
 OPUMLBehavior >> ownedParameterSets [
 	"The ParameterSets owned by this Behavior."
-	^ ownedParameterSets ifNil: [ ownedParameterSets := OrderedCollection new ]
+	^ ownedParameterSets ifNil: [ ownedParameterSets := (OPUMLToManyLinks on: self identity) slotSelector: #ownedParameterSets; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavior >> ownedParameterSets: aParameterSet [
 	"The ParameterSets owned by this Behavior."
-	ownedParameterSets := aParameterSet
+	self ownedParameterSets replaceAllWith: aParameterSet
 ]
 
 { #category : 'accessing' }
 OPUMLBehavior >> ownedParameters [
 	"References a list of Parameters to the Behavior which describes the order and type of arguments that can be given when the Behavior is invoked and of the values which will be returned when the Behavior completes its execution."
-	^ ownedParameters ifNil: [ ownedParameters := OrderedCollection new ]
+	^ ownedParameters ifNil: [ ownedParameters := (OPUMLToManyLinks on: self identity) slotSelector: #ownedParameters; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavior >> ownedParameters: aParameter [
 	"References a list of Parameters to the Behavior which describes the order and type of arguments that can be given when the Behavior is invoked and of the values which will be returned when the Behavior completes its execution."
-	ownedParameters := aParameter
+	self ownedParameters replaceAllWith: aParameter
 ]
 
 { #category : 'accessing - EncapsulatedClassifier' }
 OPUMLBehavior >> ownedPorts [
 	^ (sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts
-]
-
-{ #category : 'accessing - EncapsulatedClassifier' }
-OPUMLBehavior >> ownedPorts: aPort [
-	(sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts: aPort
 ]
 
 { #category : 'accessing - Class' }
@@ -514,21 +526,16 @@ OPUMLBehavior >> parts [
 	^ (sharedGeneralizations at: #StructuredClassifier) parts
 ]
 
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLBehavior >> parts: aProperty [
-	(sharedGeneralizations at: #StructuredClassifier) parts: aProperty
-]
-
 { #category : 'accessing' }
 OPUMLBehavior >> postconditions [
 	"An optional set of Constraints specifying what is fulfilled after the execution of the Behavior is completed, if its precondition was fulfilled before its invocation."
-	^ postconditions ifNil: [ postconditions := OrderedCollection new ]
+	^ postconditions ifNil: [ postconditions := (OPUMLToManyLinks on: self identity) slotSelector: #postconditions; beComposite; beNamespaceMember; supersetSelectors: #( #ownedRules ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavior >> postconditions: aConstraint [
 	"An optional set of Constraints specifying what is fulfilled after the execution of the Behavior is completed, if its precondition was fulfilled before its invocation."
-	postconditions := aConstraint
+	self postconditions replaceAllWith: aConstraint
 ]
 
 { #category : 'accessing - Classifier' }
@@ -544,13 +551,13 @@ OPUMLBehavior >> powertypeExtents: aGeneralizationSet [
 { #category : 'accessing' }
 OPUMLBehavior >> preconditions [
 	"An optional set of Constraints specifying what must be fulfilled before the Behavior is invoked."
-	^ preconditions ifNil: [ preconditions := OrderedCollection new ]
+	^ preconditions ifNil: [ preconditions := (OPUMLToManyLinks on: self identity) slotSelector: #preconditions; beComposite; beNamespaceMember; supersetSelectors: #( #ownedRules ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavior >> preconditions: aConstraint [
 	"An optional set of Constraints specifying what must be fulfilled before the Behavior is invoked."
-	preconditions := aConstraint
+	self preconditions replaceAllWith: aConstraint
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -558,21 +565,16 @@ OPUMLBehavior >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLBehavior >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLBehavior >> redefinedBehaviors [
 	"References the Behavior that this Behavior redefines. A subtype of Behavior may redefine any other subtype of Behavior. If the Behavior implements a BehavioralFeature, it replaces the redefined Behavior. If the Behavior is a classifierBehavior, it extends the redefined Behavior."
-	^ redefinedBehaviors ifNil: [ redefinedBehaviors := OrderedCollection new ]
+	^ redefinedBehaviors ifNil: [ redefinedBehaviors := (OPUMLToManyLinks on: self identity) supersetSelectors: #( #redefinedClassifiers ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavior >> redefinedBehaviors: aBehavior [
 	"References the Behavior that this Behavior redefines. A subtype of Behavior may redefine any other subtype of Behavior. If the Behavior implements a BehavioralFeature, it replaces the redefined Behavior. If the Behavior is a classifierBehavior, it extends the redefined Behavior."
-	redefinedBehaviors := aBehavior
+	self redefinedBehaviors replaceAllWith: aBehavior
 ]
 
 { #category : 'accessing - Classifier' }
@@ -587,22 +589,16 @@ OPUMLBehavior >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLBehavior >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLBehavior >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLBehavior >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLBehavior >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self context ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - Classifier' }
@@ -617,12 +613,9 @@ OPUMLBehavior >> representation: aCollaborationUse [
 
 { #category : 'accessing - StructuredClassifier' }
 OPUMLBehavior >> roles [
-	^ (sharedGeneralizations at: #StructuredClassifier) roles
-]
-
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLBehavior >> roles: aConnectableElement [
-	(sharedGeneralizations at: #StructuredClassifier) roles: aConnectableElement
+	"The roles that instances may play in this StructuredClassifier."
+	self == self identity ifFalse: [ ^ self identity roles ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing' }
@@ -634,11 +627,22 @@ OPUMLBehavior >> specification [
 { #category : 'accessing' }
 OPUMLBehavior >> specification: aBehavioralFeature [
 	"Designates a BehavioralFeature that the Behavior implements. The BehavioralFeature must be owned by the BehavioredClassifier that owns the Behavior or be inherited by it. The Parameters of the BehavioralFeature and the implementing Behavior must match. A Behavior does not need to have a specification, in which case it either is the classifierBehavior of a BehavioredClassifier or it can only be invoked by another Behavior of the Classifier."
-	specification := OPUMLToOneLink
-		on: self identity
-		update: #methods
-		from: specification
-		to: aBehavioralFeature
+	| anOldSpecification |
+	anOldSpecification := specification.
+	specification := aBehavioralFeature.
+	(OPUMLToOneLink on: self identity slot: #specification:)
+		oppositeToMany: #methods;
+		updateFrom: anOldSpecification to: specification
+]
+
+{ #category : 'subsetting' }
+OPUMLBehavior >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #postconditions #preconditions ) ].
+	aSlotSelector == #redefinedClassifiers ifTrue: [ ^ #( #redefinedBehaviors ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -654,11 +658,6 @@ OPUMLBehavior >> substitutions: aSubstitution [
 { #category : 'accessing - Class' }
 OPUMLBehavior >> superClasses [
 	^ (sharedGeneralizations at: #Class) superClasses
-]
-
-{ #category : 'accessing - Class' }
-OPUMLBehavior >> superClasses: aClass [
-	(sharedGeneralizations at: #Class) superClasses: aClass
 ]
 
 { #category : 'accessing - TemplateableElement' }

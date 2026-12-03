@@ -68,7 +68,12 @@ OPUMLInteractionConstraint >> maxint [
 { #category : 'accessing' }
 OPUMLInteractionConstraint >> maxint: aValueSpecification [
 	"The maximum number of iterations of a loop"
-	maxint := aValueSpecification
+	| anOldMaxint |
+	anOldMaxint := maxint.
+	maxint := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #maxint:)
+		beComposite;
+		updateFrom: anOldMaxint to: maxint
 ]
 
 { #category : 'accessing' }
@@ -80,7 +85,12 @@ OPUMLInteractionConstraint >> minint [
 { #category : 'accessing' }
 OPUMLInteractionConstraint >> minint: aValueSpecification [
 	"The minimum number of iterations of a loop"
-	minint := aValueSpecification
+	| anOldMinint |
+	anOldMinint := minint.
+	minint := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #minint:)
+		beComposite;
+		updateFrom: anOldMinint to: minint
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -108,9 +118,18 @@ OPUMLInteractionConstraint >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionConstraint >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInteractionConstraint >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self maxint ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self minint ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self specification ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -128,11 +147,6 @@ OPUMLInteractionConstraint >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionConstraint >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Constraint' }
 OPUMLInteractionConstraint >> specification [
 	^ (sharedGeneralizations at: #Constraint) specification
@@ -141,6 +155,12 @@ OPUMLInteractionConstraint >> specification [
 { #category : 'accessing - Constraint' }
 OPUMLInteractionConstraint >> specification: aValueSpecification [
 	(sharedGeneralizations at: #Constraint) specification: aValueSpecification
+]
+
+{ #category : 'subsetting' }
+OPUMLInteractionConstraint >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

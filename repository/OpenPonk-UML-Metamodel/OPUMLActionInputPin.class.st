@@ -41,17 +41,24 @@ OPUMLActionInputPin >> fromAction [
 { #category : 'accessing' }
 OPUMLActionInputPin >> fromAction: anAction [
 	"The Action used to provide the values of the ActionInputPin."
-	fromAction := anAction
+	| anOldFromAction |
+	anOldFromAction := fromAction.
+	fromAction := anAction.
+	(OPUMLToOneLink on: self identity slot: #fromAction:)
+		beComposite;
+		updateFrom: anOldFromAction to: fromAction
 ]
 
 { #category : 'accessing - ActivityNode' }
 OPUMLActionInputPin >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLActionInputPin >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -184,11 +191,6 @@ OPUMLActionInputPin >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLActionInputPin >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLActionInputPin >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -229,11 +231,6 @@ OPUMLActionInputPin >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActionInputPin >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ObjectNode' }
 OPUMLActionInputPin >> ordering [
 	^ (sharedGeneralizations at: #ObjectNode) ordering
@@ -254,24 +251,31 @@ OPUMLActionInputPin >> outgoings: anActivityEdge [
 	(sharedGeneralizations at: #ActivityNode) outgoings: anActivityEdge
 ]
 
+{ #category : 'accessing' }
+OPUMLActionInputPin >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self fromAction ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperBound ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLActionInputPin >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActionInputPin >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLActionInputPin >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActionInputPin >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -286,12 +290,9 @@ OPUMLActionInputPin >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLActionInputPin >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActionInputPin >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ObjectNode' }
@@ -317,11 +318,6 @@ OPUMLActionInputPin >> type: aType [
 { #category : 'operations - MultiplicityElement' }
 OPUMLActionInputPin >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLActionInputPin >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

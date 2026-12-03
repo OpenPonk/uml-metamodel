@@ -5,15 +5,14 @@ Class {
 	#name : 'OPUMLTransition',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'redefinitionContext',
-		'source',
+		'container',
 		'effect',
 		'guard',
-		'container',
-		'target',
 		'kind',
-		'triggers',
-		'redefinedTransition'
+		'redefinedTransition',
+		'source',
+		'target',
+		'triggers'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StateMachines',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -39,11 +38,12 @@ OPUMLTransition >> container [
 { #category : 'accessing' }
 OPUMLTransition >> container: aRegion [
 	"Designates the Region that owns this Transition."
-	container := OPUMLToOneLink
-		on: self identity
-		update: #transitions
-		from: container
-		to: aRegion
+	| anOldContainer |
+	anOldContainer := container.
+	container := aRegion.
+	(OPUMLToOneLink on: self identity slot: #container:)
+		oppositeToMany: #transitions;
+		updateFrom: anOldContainer to: container
 ]
 
 { #category : 'operations - stubs' }
@@ -65,7 +65,12 @@ OPUMLTransition >> effect [
 { #category : 'accessing' }
 OPUMLTransition >> effect: aBehavior [
 	"Specifies an optional behavior to be performed when the Transition fires."
-	effect := aBehavior
+	| anOldEffect |
+	anOldEffect := effect.
+	effect := aBehavior.
+	(OPUMLToOneLink on: self identity slot: #effect:)
+		beComposite;
+		updateFrom: anOldEffect to: effect
 ]
 
 { #category : 'accessing - Namespace' }
@@ -87,17 +92,19 @@ OPUMLTransition >> guard [
 { #category : 'accessing' }
 OPUMLTransition >> guard: aConstraint [
 	"A guard is a Constraint that provides a fine-grained control over the firing of the Transition. The guard is evaluated when an Event occurrence is dispatched by the StateMachine. If the guard is true at that time, the Transition may be enabled, otherwise, it is disabled. Guards should be pure expressions without side effects. Guard expressions with side effects are ill formed."
-	guard := aConstraint
+	| anOldGuard |
+	anOldGuard := guard.
+	guard := aConstraint.
+	(OPUMLToOneLink on: self identity slot: #guard:)
+		beComposite;
+		beNamespaceMember;
+		supersetSelectors: #( #ownedRules );
+		updateFrom: anOldGuard to: guard
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLTransition >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLTransition >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
 ]
 
 { #category : 'initialization' }
@@ -152,12 +159,13 @@ OPUMLTransition >> kind: aTransitionKind [
 
 { #category : 'accessing - Namespace' }
 OPUMLTransition >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLTransition >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -185,19 +193,27 @@ OPUMLTransition >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTransition >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLTransition >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self effect ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self triggers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLTransition >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLTransition >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	^ self ownedRules asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -225,19 +241,11 @@ OPUMLTransition >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTransition >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLTransition >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLTransition >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedTransition ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
@@ -255,13 +263,7 @@ OPUMLTransition >> redefinedTransition: aTransition [
 { #category : 'accessing' }
 OPUMLTransition >> redefinitionContext [
 	"References the Classifier in which context this element may be redefined."
-	^ redefinitionContext
-]
-
-{ #category : 'accessing' }
-OPUMLTransition >> redefinitionContext: aClassifier [
-	"References the Classifier in which context this element may be redefined."
-	redefinitionContext := aClassifier
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -281,12 +283,9 @@ endif)"
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLTransition >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLTransition >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self redefinitionContext ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
@@ -298,11 +297,18 @@ OPUMLTransition >> source [
 { #category : 'accessing' }
 OPUMLTransition >> source: aVertex [
 	"Designates the originating Vertex (State or Pseudostate) of the Transition."
-	source := OPUMLToOneLink
-		on: self identity
-		update: #outgoings
-		from: source
-		to: aVertex
+	| anOldSource |
+	anOldSource := source.
+	source := aVertex.
+	(OPUMLToOneLink on: self identity slot: #source:)
+		oppositeToMany: #basicOutgoings;
+		updateFrom: anOldSource to: source
+]
+
+{ #category : 'subsetting' }
+OPUMLTransition >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #guard: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -314,23 +320,24 @@ OPUMLTransition >> target [
 { #category : 'accessing' }
 OPUMLTransition >> target: aVertex [
 	"Designates the target Vertex that is reached when the Transition is taken."
-	target := OPUMLToOneLink
-		on: self identity
-		update: #incomings
-		from: target
-		to: aVertex
+	| anOldTarget |
+	anOldTarget := target.
+	target := aVertex.
+	(OPUMLToOneLink on: self identity slot: #target:)
+		oppositeToMany: #basicIncomings;
+		updateFrom: anOldTarget to: target
 ]
 
 { #category : 'accessing' }
 OPUMLTransition >> triggers [
 	"Specifies the Triggers that may fire the transition."
-	^ triggers ifNil: [ triggers := OrderedCollection new ]
+	^ triggers ifNil: [ triggers := (OPUMLToManyLinks on: self identity) slotSelector: #triggers; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLTransition >> triggers: aTrigger [
 	"Specifies the Triggers that may fire the transition."
-	triggers := aTrigger
+	self triggers replaceAllWith: aTrigger
 ]
 
 { #category : 'accessing - NamedElement' }

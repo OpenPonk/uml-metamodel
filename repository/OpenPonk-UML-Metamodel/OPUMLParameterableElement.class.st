@@ -53,15 +53,19 @@ OPUMLParameterableElement >> owningTemplateParameter [
 { #category : 'accessing' }
 OPUMLParameterableElement >> owningTemplateParameter: aTemplateParameter [
 	"The formal TemplateParameter that owns this ParameterableElement."
-	|anOldOwningTemplateParameter|
+	| anOldOwningTemplateParameter |
 	anOldOwningTemplateParameter := owningTemplateParameter.
 	owningTemplateParameter := aTemplateParameter.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #owningTemplateParameter
-		otherSelector: #ownedParameteredElement
-		updateFrom: anOldOwningTemplateParameter
-		to: owningTemplateParameter
+	(OPUMLToOneLink on: self identity slot: #owningTemplateParameter:)
+		oppositeToOne: #ownedParameteredElement:;
+		supersetSelectors: #( #templateParameter: );
+		updateFrom: anOldOwningTemplateParameter to: owningTemplateParameter
+]
+
+{ #category : 'subsetting' }
+OPUMLParameterableElement >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -73,13 +77,10 @@ OPUMLParameterableElement >> templateParameter [
 { #category : 'accessing' }
 OPUMLParameterableElement >> templateParameter: aTemplateParameter [
 	"The TemplateParameter that exposes this ParameterableElement as a formal parameter."
-	|anOldTemplateParameter|
+	| anOldTemplateParameter |
 	anOldTemplateParameter := templateParameter.
 	templateParameter := aTemplateParameter.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #templateParameter
-		otherSelector: #parameteredElement
-		updateFrom: anOldTemplateParameter
-		to: templateParameter
+	(OPUMLToOneLink on: self identity slot: #templateParameter:)
+		oppositeToOne: #parameteredElement:;
+		updateFrom: anOldTemplateParameter to: templateParameter
 ]

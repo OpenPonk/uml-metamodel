@@ -35,6 +35,18 @@ OPUMLTemplateableElement >> isTemplateStub [
 ]
 
 { #category : 'accessing' }
+OPUMLTemplateableElement >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
+]
+
+{ #category : 'accessing' }
 OPUMLTemplateableElement >> ownedTemplateSignature [
 	"The optional TemplateSignature specifying the formal TemplateParameters for this TemplateableElement. If a TemplateableElement has a TemplateSignature, then it is a template."
 	^ ownedTemplateSignature
@@ -43,15 +55,13 @@ OPUMLTemplateableElement >> ownedTemplateSignature [
 { #category : 'accessing' }
 OPUMLTemplateableElement >> ownedTemplateSignature: aTemplateSignature [
 	"The optional TemplateSignature specifying the formal TemplateParameters for this TemplateableElement. If a TemplateableElement has a TemplateSignature, then it is a template."
-	|anOldOwnedTemplateSignature|
+	| anOldOwnedTemplateSignature |
 	anOldOwnedTemplateSignature := ownedTemplateSignature.
 	ownedTemplateSignature := aTemplateSignature.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #ownedTemplateSignature
-		otherSelector: #template
-		updateFrom: anOldOwnedTemplateSignature
-		to: ownedTemplateSignature
+	(OPUMLToOneLink on: self identity slot: #ownedTemplateSignature:)
+		oppositeToOne: #template:;
+		beComposite;
+		updateFrom: anOldOwnedTemplateSignature to: ownedTemplateSignature
 ]
 
 { #category : 'operations - stubs' }
@@ -67,13 +77,11 @@ OPUMLTemplateableElement >> parameterableElementsStub [
 { #category : 'accessing' }
 OPUMLTemplateableElement >> templateBindings [
 	"The optional TemplateBindings from this TemplateableElement to one or more templates."
-	^ templateBindings ifNil: [ templateBindings := OPUMLToManyLinks on: self identity opposite: #boundElement: ]
+	^ templateBindings ifNil: [ templateBindings := (OPUMLToManyLinks on: self identity opposite: #boundElement:) slotSelector: #templateBindings; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLTemplateableElement >> templateBindings: aTemplateBinding [
 	"The optional TemplateBindings from this TemplateableElement to one or more templates."
-	self templateBindings
-		removeAll;
-		addAll: aTemplateBinding
+	self templateBindings replaceAllWith: aTemplateBinding
 ]

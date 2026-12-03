@@ -34,12 +34,14 @@ OPUMLPin >> clientDependencies: aDependency [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLPin >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLPin >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -173,11 +175,6 @@ OPUMLPin >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLPin >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLPin >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -218,11 +215,6 @@ OPUMLPin >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLPin >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ObjectNode' }
 OPUMLPin >> ordering [
 	^ (sharedGeneralizations at: #ObjectNode) ordering
@@ -243,24 +235,30 @@ OPUMLPin >> outgoings: anActivityEdge [
 	(sharedGeneralizations at: #ActivityNode) outgoings: anActivityEdge
 ]
 
+{ #category : 'accessing' }
+OPUMLPin >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperBound ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLPin >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLPin >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLPin >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLPin >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -275,12 +273,9 @@ OPUMLPin >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLPin >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLPin >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ObjectNode' }
@@ -306,11 +301,6 @@ OPUMLPin >> type: aType [
 { #category : 'operations - MultiplicityElement' }
 OPUMLPin >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLPin >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

@@ -45,6 +45,18 @@ OPUMLOperationTemplateParameter >> ownedDefault: aParameterableElement [
 	(sharedGeneralizations at: #TemplateParameter) ownedDefault: aParameterableElement
 ]
 
+{ #category : 'accessing' }
+OPUMLOperationTemplateParameter >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedDefault ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedParameteredElement ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - TemplateParameter' }
 OPUMLOperationTemplateParameter >> ownedParameteredElement [
 	^ (sharedGeneralizations at: #TemplateParameter) ownedParameteredElement
@@ -64,15 +76,12 @@ OPUMLOperationTemplateParameter >> parameteredElement [
 { #category : 'accessing' }
 OPUMLOperationTemplateParameter >> parameteredElement: anOperation [
 	"The Operation exposed by this OperationTemplateParameter."
-	|anOldParameteredElement|
+	| anOldParameteredElement |
 	anOldParameteredElement := parameteredElement.
 	parameteredElement := anOperation.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #parameteredElement
-		otherSelector: #templateParameter
-		updateFrom: anOldParameteredElement
-		to: parameteredElement
+	(OPUMLToOneLink on: self identity slot: #parameteredElement:)
+		oppositeToOne: #templateParameter:;
+		updateFrom: anOldParameteredElement to: parameteredElement
 ]
 
 { #category : 'accessing - TemplateParameter' }
@@ -83,4 +92,11 @@ OPUMLOperationTemplateParameter >> signature [
 { #category : 'accessing - TemplateParameter' }
 OPUMLOperationTemplateParameter >> signature: aTemplateSignature [
 	(sharedGeneralizations at: #TemplateParameter) signature: aTemplateSignature
+]
+
+{ #category : 'subsetting' }
+OPUMLOperationTemplateParameter >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #default: ifTrue: [ ^ #( #ownedDefault: ) ].
+	aSlotSelector == #parameteredElement: ifTrue: [ ^ #( #ownedParameteredElement: ) ].
+	^ #(  )
 ]

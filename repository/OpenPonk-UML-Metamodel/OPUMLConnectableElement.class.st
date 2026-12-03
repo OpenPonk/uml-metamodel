@@ -13,6 +13,11 @@ Class {
 	#tag : 'StructuredClassifiers'
 }
 
+{ #category : 'private - inverse links' }
+OPUMLConnectableElement >> basicEnds [
+	^ ends ifNil: [ ends := OPUMLToManyLinks on: self identity opposite: #role: ]
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLConnectableElement >> clientDependencies [
 	^ (sharedGeneralizations at: #NamedElement) clientDependencies
@@ -36,15 +41,7 @@ OPUMLConnectableElement >> endStub [
 { #category : 'accessing' }
 OPUMLConnectableElement >> ends [
 	"A set of ConnectorEnds that attach to this ConnectableElement."
-	^ ends ifNil: [ ends := OPUMLToManyLinks on: self identity opposite: #role: ]
-]
-
-{ #category : 'accessing' }
-OPUMLConnectableElement >> ends: aConnectorEnd [
-	"A set of ConnectorEnds that attach to this ConnectableElement."
-	self ends
-		removeAll;
-		addAll: aConnectorEnd
+	^ self basicEnds asArray
 ]
 
 { #category : 'initialization' }
@@ -88,9 +85,15 @@ OPUMLConnectableElement >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConnectableElement >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLConnectableElement >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -108,9 +111,10 @@ OPUMLConnectableElement >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConnectableElement >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLConnectableElement >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -122,15 +126,12 @@ OPUMLConnectableElement >> templateParameter [
 { #category : 'accessing' }
 OPUMLConnectableElement >> templateParameter: aConnectableElementTemplateParameter [
 	"The ConnectableElementTemplateParameter for this ConnectableElement parameter."
-	|anOldTemplateParameter|
+	| anOldTemplateParameter |
 	anOldTemplateParameter := templateParameter.
 	templateParameter := aConnectableElementTemplateParameter.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #templateParameter
-		otherSelector: #parameteredElement
-		updateFrom: anOldTemplateParameter
-		to: templateParameter
+	(OPUMLToOneLink on: self identity slot: #templateParameter:)
+		oppositeToOne: #parameteredElement:;
+		updateFrom: anOldTemplateParameter to: templateParameter
 ]
 
 { #category : 'accessing - TypedElement' }

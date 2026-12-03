@@ -26,12 +26,9 @@ OPUMLDeploymentSpecification >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLDeploymentSpecification >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLDeploymentSpecification >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -63,11 +60,12 @@ OPUMLDeploymentSpecification >> deployment [
 { #category : 'accessing' }
 OPUMLDeploymentSpecification >> deployment: aDeployment [
 	"The deployment with which the DeploymentSpecification is associated."
-	deployment := OPUMLToOneLink
-		on: self identity
-		update: #configurations
-		from: deployment
-		to: aDeployment
+	| anOldDeployment |
+	anOldDeployment := deployment.
+	deployment := aDeployment.
+	(OPUMLToOneLink on: self identity slot: #deployment:)
+		oppositeToMany: #configurations;
+		updateFrom: anOldDeployment to: deployment
 ]
 
 { #category : 'accessing' }
@@ -106,12 +104,13 @@ OPUMLDeploymentSpecification >> executionLocation: aString [
 
 { #category : 'accessing - Classifier' }
 OPUMLDeploymentSpecification >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLDeploymentSpecification >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity features ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Artifact' }
@@ -144,29 +143,14 @@ OPUMLDeploymentSpecification >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLDeploymentSpecification >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLDeploymentSpecification >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLDeploymentSpecification >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLDeploymentSpecification >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLDeploymentSpecification >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -233,12 +217,18 @@ OPUMLDeploymentSpecification >> manifestations: aManifestation [
 
 { #category : 'accessing - Namespace' }
 OPUMLDeploymentSpecification >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLDeploymentSpecification >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedArtifacts do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -266,11 +256,6 @@ OPUMLDeploymentSpecification >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDeploymentSpecification >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Artifact' }
 OPUMLDeploymentSpecification >> nestedArtifacts [
 	^ (sharedGeneralizations at: #Artifact) nestedArtifacts
@@ -291,14 +276,42 @@ OPUMLDeploymentSpecification >> ownedAttributes: aProperty [
 	(sharedGeneralizations at: #Artifact) ownedAttributes: aProperty
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLDeploymentSpecification >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLDeploymentSpecification >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self manifestations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nestedArtifacts do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLDeploymentSpecification >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLDeploymentSpecification >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self nestedArtifacts do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Artifact' }
@@ -391,11 +404,6 @@ OPUMLDeploymentSpecification >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDeploymentSpecification >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLDeploymentSpecification >> redefinedClassifiers [
 	^ (sharedGeneralizations at: #Classifier) redefinedClassifiers
@@ -408,22 +416,16 @@ OPUMLDeploymentSpecification >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLDeploymentSpecification >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLDeploymentSpecification >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLDeploymentSpecification >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLDeploymentSpecification >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -434,6 +436,13 @@ OPUMLDeploymentSpecification >> representation [
 { #category : 'accessing - Classifier' }
 OPUMLDeploymentSpecification >> representation: aCollaborationUse [
 	(sharedGeneralizations at: #Classifier) representation: aCollaborationUse
+]
+
+{ #category : 'subsetting' }
+OPUMLDeploymentSpecification >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }

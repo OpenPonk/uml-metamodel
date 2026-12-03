@@ -24,12 +24,9 @@ OPUMLStructuralFeature >> clientDependencies: aDependency [
 
 { #category : 'accessing - Feature' }
 OPUMLStructuralFeature >> featuringClassifier [
-	^ (sharedGeneralizations at: #Feature) featuringClassifier
-]
-
-{ #category : 'accessing - Feature' }
-OPUMLStructuralFeature >> featuringClassifier: aClassifier [
-	(sharedGeneralizations at: #Feature) featuringClassifier: aClassifier
+	"The Classifiers that have this Feature as a feature."
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	^ nil
 ]
 
 { #category : 'initialization' }
@@ -113,11 +110,6 @@ OPUMLStructuralFeature >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLStructuralFeature >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLStructuralFeature >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -158,9 +150,17 @@ OPUMLStructuralFeature >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLStructuralFeature >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLStructuralFeature >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -168,29 +168,18 @@ OPUMLStructuralFeature >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLStructuralFeature >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLStructuralFeature >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLStructuralFeature >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ #(  )
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLStructuralFeature >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLStructuralFeature >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - TypedElement' }
@@ -206,11 +195,6 @@ OPUMLStructuralFeature >> type: aType [
 { #category : 'operations - MultiplicityElement' }
 OPUMLStructuralFeature >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLStructuralFeature >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

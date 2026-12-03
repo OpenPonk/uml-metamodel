@@ -24,12 +24,9 @@ OPUMLCollaboration >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLCollaboration >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLCollaboration >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - BehavioredClassifier' }
@@ -86,12 +83,13 @@ OPUMLCollaboration >> elementImports: anElementImport [
 
 { #category : 'accessing - Classifier' }
 OPUMLCollaboration >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLCollaboration >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity features ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - Classifier' }
@@ -114,29 +112,14 @@ OPUMLCollaboration >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLCollaboration >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLCollaboration >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLCollaboration >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLCollaboration >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLCollaboration >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -204,12 +187,19 @@ OPUMLCollaboration >> isLeaf: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLCollaboration >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLCollaboration >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self collaborationRoles do: [ :each | collectedElements addIfNotPresent: each ].
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -235,11 +225,6 @@ OPUMLCollaboration >> nameExpression: aStringExpression [
 { #category : 'accessing - NamedElement' }
 OPUMLCollaboration >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLCollaboration >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
 ]
 
 { #category : 'accessing - StructuredClassifier' }
@@ -272,14 +257,42 @@ OPUMLCollaboration >> ownedConnectors: aConnector [
 	(sharedGeneralizations at: #StructuredClassifier) ownedConnectors: aConnector
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLCollaboration >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLCollaboration >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLCollaboration >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLCollaboration >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -352,11 +365,6 @@ OPUMLCollaboration >> parts [
 	^ (sharedGeneralizations at: #StructuredClassifier) parts
 ]
 
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLCollaboration >> parts: aProperty [
-	(sharedGeneralizations at: #StructuredClassifier) parts: aProperty
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLCollaboration >> powertypeExtents [
 	^ (sharedGeneralizations at: #Classifier) powertypeExtents
@@ -372,11 +380,6 @@ OPUMLCollaboration >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLCollaboration >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLCollaboration >> redefinedClassifiers [
 	^ (sharedGeneralizations at: #Classifier) redefinedClassifiers
@@ -389,22 +392,16 @@ OPUMLCollaboration >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLCollaboration >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLCollaboration >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLCollaboration >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLCollaboration >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -419,12 +416,21 @@ OPUMLCollaboration >> representation: aCollaborationUse [
 
 { #category : 'accessing - StructuredClassifier' }
 OPUMLCollaboration >> roles [
-	^ (sharedGeneralizations at: #StructuredClassifier) roles
+	"The roles that instances may play in this StructuredClassifier."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity roles ].
+	collectedElements := OrderedCollection new.
+	self collaborationRoles do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLCollaboration >> roles: aConnectableElement [
-	(sharedGeneralizations at: #StructuredClassifier) roles: aConnectableElement
+{ #category : 'subsetting' }
+OPUMLCollaboration >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }

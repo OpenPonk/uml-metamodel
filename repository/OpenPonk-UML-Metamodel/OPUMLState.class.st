@@ -5,26 +5,31 @@ Class {
 	#name : 'OPUMLState',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'isSubmachineState',
-		'regions',
-		'exit',
-		'doActivity',
-		'connectionPoints',
-		'redefinitionContext',
-		'submachine',
-		'deferrableTriggers',
-		'isSimple',
-		'isComposite',
-		'entry',
-		'redefinedState',
 		'connections',
-		'isOrthogonal',
-		'stateInvariant'
+		'connectionPoints',
+		'deferrableTriggers',
+		'doActivity',
+		'entry',
+		'exit',
+		'redefinedState',
+		'regions',
+		'stateInvariant',
+		'submachine'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StateMachines',
 	#package : 'OpenPonk-UML-Metamodel',
 	#tag : 'StateMachines'
 }
+
+{ #category : 'private - Vertex' }
+OPUMLState >> basicIncomings [
+	^ (sharedGeneralizations at: #Vertex) basicIncomings
+]
+
+{ #category : 'private - Vertex' }
+OPUMLState >> basicOutgoings [
+	^ (sharedGeneralizations at: #Vertex) basicOutgoings
+]
 
 { #category : 'accessing - NamedElement' }
 OPUMLState >> clientDependencies [
@@ -39,29 +44,25 @@ OPUMLState >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLState >> connectionPoints [
 	"The entry and exit Pseudostates of a composite State. These can only be entry or exit Pseudostates, and they must have different names. They can only be defined for composite States."
-	^ connectionPoints ifNil: [ connectionPoints := OPUMLToManyLinks on: self identity opposite: #state: ]
+	^ connectionPoints ifNil: [ connectionPoints := (OPUMLToManyLinks on: self identity opposite: #state:) slotSelector: #connectionPoints; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLState >> connectionPoints: aPseudostate [
 	"The entry and exit Pseudostates of a composite State. These can only be entry or exit Pseudostates, and they must have different names. They can only be defined for composite States."
-	self connectionPoints
-		removeAll;
-		addAll: aPseudostate
+	self connectionPoints replaceAllWith: aPseudostate
 ]
 
 { #category : 'accessing' }
 OPUMLState >> connections [
 	"The entry and exit connection points used in conjunction with this (submachine) State, i.e., as targets and sources, respectively, in the Region with the submachine State. A connection point reference references the corresponding definition of a connection point Pseudostate in the StateMachine referenced by the submachine State."
-	^ connections ifNil: [ connections := OPUMLToManyLinks on: self identity opposite: #state: ]
+	^ connections ifNil: [ connections := (OPUMLToManyLinks on: self identity opposite: #state:) slotSelector: #connections; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLState >> connections: aConnectionPointReference [
 	"The entry and exit connection points used in conjunction with this (submachine) State, i.e., as targets and sources, respectively, in the Region with the submachine State. A connection point reference references the corresponding definition of a connection point Pseudostate in the StateMachine referenced by the submachine State."
-	self connections
-		removeAll;
-		addAll: aConnectionPointReference
+	self connections replaceAllWith: aConnectionPointReference
 ]
 
 { #category : 'accessing - Vertex' }
@@ -87,13 +88,13 @@ OPUMLState >> containingStateMachineStub [
 { #category : 'accessing' }
 OPUMLState >> deferrableTriggers [
 	"A list of Triggers that are candidates to be retained by the StateMachine if they trigger no Transitions out of the State (not consumed). A deferred Trigger is retained until the StateMachine reaches a State configuration where it is no longer deferred."
-	^ deferrableTriggers ifNil: [ deferrableTriggers := OrderedCollection new ]
+	^ deferrableTriggers ifNil: [ deferrableTriggers := (OPUMLToManyLinks on: self identity) slotSelector: #deferrableTriggers; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLState >> deferrableTriggers: aTrigger [
 	"A list of Triggers that are candidates to be retained by the StateMachine if they trigger no Transitions out of the State (not consumed). A deferred Trigger is retained until the StateMachine reaches a State configuration where it is no longer deferred."
-	deferrableTriggers := aTrigger
+	self deferrableTriggers replaceAllWith: aTrigger
 ]
 
 { #category : 'accessing' }
@@ -105,7 +106,12 @@ OPUMLState >> doActivity [
 { #category : 'accessing' }
 OPUMLState >> doActivity: aBehavior [
 	"An optional Behavior that is executed while being in the State. The execution starts when this State is entered, and ceases either by itself when done, or when the State is exited, whichever comes first."
-	doActivity := aBehavior
+	| anOldDoActivity |
+	anOldDoActivity := doActivity.
+	doActivity := aBehavior.
+	(OPUMLToOneLink on: self identity slot: #doActivity:)
+		beComposite;
+		updateFrom: anOldDoActivity to: doActivity
 ]
 
 { #category : 'accessing - Namespace' }
@@ -127,7 +133,12 @@ OPUMLState >> entry [
 { #category : 'accessing' }
 OPUMLState >> entry: aBehavior [
 	"An optional Behavior that is executed whenever this State is entered regardless of the Transition taken to reach the State. If defined, entry Behaviors are always executed to completion prior to any internal Behavior or Transitions performed within the State."
-	entry := aBehavior
+	| anOldEntry |
+	anOldEntry := entry.
+	entry := aBehavior.
+	(OPUMLToOneLink on: self identity slot: #entry:)
+		beComposite;
+		updateFrom: anOldEntry to: entry
 ]
 
 { #category : 'accessing' }
@@ -139,7 +150,12 @@ OPUMLState >> exit [
 { #category : 'accessing' }
 OPUMLState >> exit: aBehavior [
 	"An optional Behavior that is executed whenever this State is exited regardless of which Transition was taken out of the State. If defined, exit Behaviors are always executed to completion only after all internal and transition Behaviors have completed execution."
-	exit := aBehavior
+	| anOldExit |
+	anOldExit := exit.
+	exit := aBehavior.
+	(OPUMLToOneLink on: self identity slot: #exit:)
+		beComposite;
+		updateFrom: anOldExit to: exit
 ]
 
 { #category : 'accessing - Namespace' }
@@ -147,19 +163,9 @@ OPUMLState >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLState >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Vertex' }
 OPUMLState >> incomings [
 	^ (sharedGeneralizations at: #Vertex) incomings
-]
-
-{ #category : 'accessing - Vertex' }
-OPUMLState >> incomings: aTransition [
-	(sharedGeneralizations at: #Vertex) incomings: aTransition
 ]
 
 { #category : 'initialization' }
@@ -183,13 +189,7 @@ OPUMLState >> initializeSharedGeneralizations [
 { #category : 'accessing' }
 OPUMLState >> isComposite [
 	"A state with isComposite=true is said to be a composite State. A composite State is a State that contains at least one Region."
-	^ isComposite
-]
-
-{ #category : 'accessing' }
-OPUMLState >> isComposite: aBoolean [
-	"A state with isComposite=true is said to be a composite State. A composite State is a State that contains at least one Region."
-	isComposite := aBoolean
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -227,13 +227,7 @@ OPUMLState >> isLeaf: aBoolean [
 { #category : 'accessing' }
 OPUMLState >> isOrthogonal [
 	"A State with isOrthogonal=true is said to be an orthogonal composite State An orthogonal composite State contains two or more Regions."
-	^ isOrthogonal
-]
-
-{ #category : 'accessing' }
-OPUMLState >> isOrthogonal: aBoolean [
-	"A State with isOrthogonal=true is said to be an orthogonal composite State An orthogonal composite State contains two or more Regions."
-	isOrthogonal := aBoolean
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -265,13 +259,7 @@ endif)"
 { #category : 'accessing' }
 OPUMLState >> isSimple [
 	"A State with isSimple=true is said to be a simple State A simple State does not have any Regions and it does not refer to any submachine StateMachine."
-	^ isSimple
-]
-
-{ #category : 'accessing' }
-OPUMLState >> isSimple: aBoolean [
-	"A State with isSimple=true is said to be a simple State A simple State does not have any Regions and it does not refer to any submachine StateMachine."
-	isSimple := aBoolean
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -287,13 +275,7 @@ OPUMLState >> isSimpleStub [
 { #category : 'accessing' }
 OPUMLState >> isSubmachineState [
 	"A State with isSubmachineState=true is said to be a submachine State Such a State refers to another StateMachine(submachine)."
-	^ isSubmachineState
-]
-
-{ #category : 'accessing' }
-OPUMLState >> isSubmachineState: aBoolean [
-	"A State with isSubmachineState=true is said to be a submachine State Such a State refers to another StateMachine(submachine)."
-	isSubmachineState := aBoolean
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -308,12 +290,16 @@ OPUMLState >> isSubmachineStateStub [
 
 { #category : 'accessing - Namespace' }
 OPUMLState >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLState >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self connections do: [ :each | collectedElements addIfNotPresent: each ].
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -341,29 +327,43 @@ OPUMLState >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLState >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Vertex' }
 OPUMLState >> outgoings [
 	^ (sharedGeneralizations at: #Vertex) outgoings
 ]
 
-{ #category : 'accessing - Vertex' }
-OPUMLState >> outgoings: aTransition [
-	(sharedGeneralizations at: #Vertex) outgoings: aTransition
+{ #category : 'accessing' }
+OPUMLState >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self connections do: [ :each | collectedElements addIfNotPresent: each ].
+	self deferrableTriggers do: [ :each | collectedElements addIfNotPresent: each ].
+	self doActivity ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self entry ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self exit ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLState >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLState >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self connections do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -391,19 +391,11 @@ OPUMLState >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLState >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLState >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLState >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedState ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
@@ -421,13 +413,7 @@ OPUMLState >> redefinedState: aState [
 { #category : 'accessing' }
 OPUMLState >> redefinitionContext [
 	"References the Classifier in which context this element may be redefined."
-	^ redefinitionContext
-]
-
-{ #category : 'accessing' }
-OPUMLState >> redefinitionContext: aClassifier [
-	"References the Classifier in which context this element may be redefined."
-	redefinitionContext := aClassifier
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -447,26 +433,21 @@ endif)"
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLState >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLState >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self redefinitionContext ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
 OPUMLState >> regions [
 	"The Regions owned directly by the State."
-	^ regions ifNil: [ regions := OPUMLToManyLinks on: self identity opposite: #state: ]
+	^ regions ifNil: [ regions := (OPUMLToManyLinks on: self identity opposite: #state:) slotSelector: #regions; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLState >> regions: aRegion [
 	"The Regions owned directly by the State."
-	self regions
-		removeAll;
-		addAll: aRegion
+	self regions replaceAllWith: aRegion
 ]
 
 { #category : 'accessing' }
@@ -478,7 +459,14 @@ OPUMLState >> stateInvariant [
 { #category : 'accessing' }
 OPUMLState >> stateInvariant: aConstraint [
 	"Specifies conditions that are always true when this State is the current State. In ProtocolStateMachines state invariants are additional conditions to the preconditions of the outgoing Transitions, and to the postcondition of the incoming Transitions."
-	stateInvariant := aConstraint
+	| anOldStateInvariant |
+	anOldStateInvariant := stateInvariant.
+	stateInvariant := aConstraint.
+	(OPUMLToOneLink on: self identity slot: #stateInvariant:)
+		beComposite;
+		beNamespaceMember;
+		supersetSelectors: #( #ownedRules );
+		updateFrom: anOldStateInvariant to: stateInvariant
 ]
 
 { #category : 'accessing' }
@@ -490,11 +478,18 @@ OPUMLState >> submachine [
 { #category : 'accessing' }
 OPUMLState >> submachine: aStateMachine [
 	"The StateMachine that is to be inserted in place of the (submachine) State."
-	submachine := OPUMLToOneLink
-		on: self identity
-		update: #submachineStates
-		from: submachine
-		to: aStateMachine
+	| anOldSubmachine |
+	anOldSubmachine := submachine.
+	submachine := aStateMachine.
+	(OPUMLToOneLink on: self identity slot: #submachine:)
+		oppositeToMany: #submachineStates;
+		updateFrom: anOldSubmachine to: submachine
+]
+
+{ #category : 'subsetting' }
+OPUMLState >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #stateInvariant: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

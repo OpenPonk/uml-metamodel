@@ -134,11 +134,6 @@ OPUMLConsiderIgnoreFragment >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConsiderIgnoreFragment >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - CombinedFragment' }
 OPUMLConsiderIgnoreFragment >> operands [
 	^ (sharedGeneralizations at: #CombinedFragment) operands
@@ -149,14 +144,23 @@ OPUMLConsiderIgnoreFragment >> operands: anInteractionOperand [
 	(sharedGeneralizations at: #CombinedFragment) operands: anInteractionOperand
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConsiderIgnoreFragment >> qualifiedName [
-	^ (sharedGeneralizations at: #NamedElement) qualifiedName
+{ #category : 'accessing' }
+OPUMLConsiderIgnoreFragment >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self cfragmentGates do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self operands do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
-OPUMLConsiderIgnoreFragment >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+OPUMLConsiderIgnoreFragment >> qualifiedName [
+	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
 { #category : 'accessing - NamedElement' }

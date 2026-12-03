@@ -37,11 +37,6 @@ OPUMLAcceptCallAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLAcceptCallAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing - ExecutableNode' }
 OPUMLAcceptCallAction >> handlers [
 	^ (sharedGeneralizations at: #ExecutableNode) handlers
@@ -54,12 +49,14 @@ OPUMLAcceptCallAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLAcceptCallAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLAcceptCallAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -122,12 +119,9 @@ OPUMLAcceptCallAction >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLAcceptCallAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLAcceptCallAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ #(  )
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -205,11 +199,6 @@ OPUMLAcceptCallAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAcceptCallAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ActivityNode' }
 OPUMLAcceptCallAction >> outgoings [
 	^ (sharedGeneralizations at: #ActivityNode) outgoings
@@ -222,12 +211,30 @@ OPUMLAcceptCallAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLAcceptCallAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	collectedElements := OrderedCollection new.
+	self results do: [ :each | collectedElements addIfNotPresent: each ].
+	self returnInformation ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLAcceptCallAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLAcceptCallAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self results do: [ :each | collectedElements addIfNotPresent: each ].
+	self returnInformation ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self triggers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -235,19 +242,11 @@ OPUMLAcceptCallAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAcceptCallAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLAcceptCallAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAcceptCallAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -262,12 +261,9 @@ OPUMLAcceptCallAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLAcceptCallAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAcceptCallAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - AcceptEventAction' }
@@ -289,7 +285,12 @@ OPUMLAcceptCallAction >> returnInformation [
 { #category : 'accessing' }
 OPUMLAcceptCallAction >> returnInformation: anOutputPin [
 	"An OutputPin where a value is placed containing sufficient information to perform a subsequent ReplyAction and return control to the caller. The contents of this value are opaque. It can be passed and copied but it cannot be manipulated by the model."
-	returnInformation := anOutputPin
+	| anOldReturnInformation |
+	anOldReturnInformation := returnInformation.
+	returnInformation := anOutputPin.
+	(OPUMLToOneLink on: self identity slot: #returnInformation:)
+		beComposite;
+		updateFrom: anOldReturnInformation to: returnInformation
 ]
 
 { #category : 'accessing - AcceptEventAction' }

@@ -134,11 +134,6 @@ OPUMLMessageEnd >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLMessageEnd >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations - stubs' }
 OPUMLMessageEnd >> oppositeEndStub [
 	"This query returns a set including the MessageEnd (if exists) at the opposite end of the Message for this MessageEnd."
@@ -151,14 +146,20 @@ OPUMLMessageEnd >> oppositeEndStub [
 
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLMessageEnd >> qualifiedName [
-	^ (sharedGeneralizations at: #NamedElement) qualifiedName
+{ #category : 'accessing' }
+OPUMLMessageEnd >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
-OPUMLMessageEnd >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+OPUMLMessageEnd >> qualifiedName [
+	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
 { #category : 'accessing - NamedElement' }

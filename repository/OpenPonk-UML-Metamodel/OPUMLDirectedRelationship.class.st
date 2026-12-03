@@ -4,10 +4,6 @@ A DirectedRelationship represents a relationship between a collection of source 
 Class {
 	#name : 'OPUMLDirectedRelationship',
 	#superclass : 'OPUMLElement',
-	#instVars : [
-		'targets',
-		'sources'
-	],
 	#category : 'OpenPonk-UML-Metamodel-CommonStructure',
 	#package : 'OpenPonk-UML-Metamodel',
 	#tag : 'CommonStructure'
@@ -28,34 +24,21 @@ OPUMLDirectedRelationship >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Relationship' }
 OPUMLDirectedRelationship >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLDirectedRelationship >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLDirectedRelationship >> sources [
 	"Specifies the source Element(s) of the DirectedRelationship."
-	^ sources ifNil: [ sources := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLDirectedRelationship >> sources: anElement [
-	"Specifies the source Element(s) of the DirectedRelationship."
-	sources := anElement
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLDirectedRelationship >> targets [
 	"Specifies the target Element(s) of the DirectedRelationship."
-	^ targets ifNil: [ targets := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLDirectedRelationship >> targets: anElement [
-	"Specifies the target Element(s) of the DirectedRelationship."
-	targets := anElement
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ #(  )
 ]

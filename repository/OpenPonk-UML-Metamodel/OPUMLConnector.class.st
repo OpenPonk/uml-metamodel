@@ -5,11 +5,10 @@ Class {
 	#name : 'OPUMLConnector',
 	#superclass : 'OPUMLElement',
 	#instVars : [
+		'contracts',
 		'ends',
 		'redefinedConnectors',
-		'kind',
-		'type',
-		'contracts'
+		'type'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StructuredClassifiers',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -41,23 +40,20 @@ OPUMLConnector >> contracts: aBehavior [
 { #category : 'accessing' }
 OPUMLConnector >> ends [
 	"A Connector has at least two ConnectorEnds, each representing the participation of instances of the Classifiers typing the ConnectableElements attached to the end. The set of ConnectorEnds is ordered."
-	^ ends ifNil: [ ends := OrderedCollection new ]
+	^ ends ifNil: [ ends := (OPUMLToManyLinks on: self identity) slotSelector: #ends; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLConnector >> ends: aConnectorEnd [
 	"A Connector has at least two ConnectorEnds, each representing the participation of instances of the Classifiers typing the ConnectableElements attached to the end. The set of ConnectorEnds is ordered."
-	ends := aConnectorEnd
+	self ends replaceAllWith: aConnectorEnd
 ]
 
 { #category : 'accessing - Feature' }
 OPUMLConnector >> featuringClassifier [
-	^ (sharedGeneralizations at: #Feature) featuringClassifier
-]
-
-{ #category : 'accessing - Feature' }
-OPUMLConnector >> featuringClassifier: aClassifier [
-	(sharedGeneralizations at: #Feature) featuringClassifier: aClassifier
+	"The Classifiers that have this Feature as a feature."
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	^ nil
 ]
 
 { #category : 'initialization' }
@@ -98,13 +94,7 @@ OPUMLConnector >> isStatic: aBoolean [
 { #category : 'accessing' }
 OPUMLConnector >> kind [
 	"Indicates the kind of Connector. This is derived: a Connector with one or more ends connected to a Port which is not on a Part and which is not a behavior port is a delegation; otherwise it is an assembly."
-	^ kind
-]
-
-{ #category : 'accessing' }
-OPUMLConnector >> kind: aConnectorKind [
-	"Indicates the kind of Connector. This is derived: a Connector with one or more ends connected to a Port which is not on a Part and which is not a behavior port is a delegation; otherwise it is an assembly."
-	kind := aConnectorKind
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -148,19 +138,21 @@ OPUMLConnector >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConnector >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLConnector >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ends do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLConnector >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLConnector >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -177,22 +169,16 @@ OPUMLConnector >> redefinedConnectors: aConnector [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLConnector >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLConnector >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedConnectors asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLConnector >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLConnector >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }

@@ -85,21 +85,28 @@ OPUMLExpression >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExpression >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLExpression >> operands [
 	"Specifies a sequence of operand ValueSpecifications."
-	^ operands ifNil: [ operands := OrderedCollection new ]
+	^ operands ifNil: [ operands := (OPUMLToManyLinks on: self identity) slotSelector: #operands; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLExpression >> operands: aValueSpecification [
 	"Specifies a sequence of operand ValueSpecifications."
-	operands := aValueSpecification
+	self operands replaceAllWith: aValueSpecification
+]
+
+{ #category : 'accessing' }
+OPUMLExpression >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self operands do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -117,11 +124,6 @@ OPUMLExpression >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExpression >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'operations - ValueSpecification' }
 OPUMLExpression >> realValue [
 	^ (sharedGeneralizations at: #ValueSpecification) realValue
@@ -130,6 +132,12 @@ OPUMLExpression >> realValue [
 { #category : 'operations - ValueSpecification' }
 OPUMLExpression >> stringValue [
 	^ (sharedGeneralizations at: #ValueSpecification) stringValue
+]
+
+{ #category : 'subsetting' }
+OPUMLExpression >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }

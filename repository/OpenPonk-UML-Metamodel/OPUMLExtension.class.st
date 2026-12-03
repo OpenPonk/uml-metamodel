@@ -4,11 +4,6 @@ An extension is used to indicate that the properties of a metaclass are extended
 Class {
 	#name : 'OPUMLExtension',
 	#superclass : 'OPUMLElement',
-	#instVars : [
-		'metaclass',
-		'isRequired',
-		'ownedEnd'
-	],
 	#category : 'OpenPonk-UML-Metamodel-Packages',
 	#package : 'OpenPonk-UML-Metamodel',
 	#tag : 'Packages'
@@ -26,12 +21,9 @@ OPUMLExtension >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLExtension >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLExtension >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -69,19 +61,11 @@ OPUMLExtension >> endTypes [
 	^ (sharedGeneralizations at: #Association) endTypes
 ]
 
-{ #category : 'accessing - Association' }
-OPUMLExtension >> endTypes: aType [
-	(sharedGeneralizations at: #Association) endTypes: aType
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLExtension >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLExtension >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	self == self identity ifFalse: [ ^ self identity features ].
+	^ self ownedEnd ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'operations - Classifier' }
@@ -104,29 +88,14 @@ OPUMLExtension >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLExtension >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLExtension >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLExtension >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLExtension >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLExtension >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -201,12 +170,6 @@ OPUMLExtension >> isRequired [
 
 ]
 
-{ #category : 'accessing' }
-OPUMLExtension >> isRequired: aBoolean [
-	"Indicates whether an instance of the extending stereotype must be created when an instance of the extended class is created. The attribute value is derived from the value of the lower property of the ExtensionEnd referenced by Extension::ownedEnd; a lower value of 1 means that isRequired is true, but otherwise it is false. Since the default value of ExtensionEnd::lower is 0, the default value of isRequired is false."
-	isRequired := aBoolean
-]
-
 { #category : 'operations - stubs' }
 OPUMLExtension >> isRequiredStub [
 	"The query isRequired() is true if the owned end has a multiplicity with the lower bound of 1."
@@ -229,12 +192,16 @@ OPUMLExtension >> memberEnds: aProperty [
 
 { #category : 'accessing - Namespace' }
 OPUMLExtension >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLExtension >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self memberEnds do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations' }
@@ -245,16 +212,6 @@ OPUMLExtension >> metaclass [
 	
 	^ self metaclassEnd type
 
-]
-
-{ #category : 'accessing' }
-OPUMLExtension >> metaclass: aClass [
-	"References the Class that is extended through an Extension. The property is derived from the type of the memberEnd that is not the ownedEnd."
-	metaclass := OPUMLToOneLink
-		on: self identity
-		update: #extensions
-		from: metaclass
-		to: aClass
 ]
 
 { #category : 'operations' }
@@ -311,11 +268,6 @@ OPUMLExtension >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtension >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Association' }
 OPUMLExtension >> navigableOwnedEnds [
 	^ (sharedGeneralizations at: #Association) navigableOwnedEnds
@@ -327,15 +279,36 @@ OPUMLExtension >> navigableOwnedEnds: aProperty [
 ]
 
 { #category : 'accessing' }
+OPUMLExtension >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedEnd ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
+]
+
+{ #category : 'accessing' }
 OPUMLExtension >> ownedEnd [
 	"References the end of the extension that is typed by a Stereotype."
-	^ ownedEnd
+	^ self ownedEnds ifEmpty: [ nil ] ifNotEmpty: [ :items | items first ]
 ]
 
 { #category : 'accessing' }
 OPUMLExtension >> ownedEnd: anExtensionEnd [
 	"References the end of the extension that is typed by a Stereotype."
-	ownedEnd := anExtensionEnd
+	self ownedEnds: (anExtensionEnd ifNil: [ #(  ) ] ifNotNil: [ { anExtensionEnd } ])
 ]
 
 { #category : 'accessing - Association' }
@@ -350,12 +323,14 @@ OPUMLExtension >> ownedEnds: aProperty [
 
 { #category : 'accessing - Namespace' }
 OPUMLExtension >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLExtension >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedEnd ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -438,11 +413,6 @@ OPUMLExtension >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtension >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLExtension >> redefinedClassifiers [
 	^ (sharedGeneralizations at: #Classifier) redefinedClassifiers
@@ -455,32 +425,23 @@ OPUMLExtension >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLExtension >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExtension >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLExtension >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExtension >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Relationship' }
 OPUMLExtension >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLExtension >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	^ self endTypes asArray
 ]
 
 { #category : 'accessing - Classifier' }
@@ -491,6 +452,15 @@ OPUMLExtension >> representation [
 { #category : 'accessing - Classifier' }
 OPUMLExtension >> representation: aCollaborationUse [
 	(sharedGeneralizations at: #Classifier) representation: aCollaborationUse
+]
+
+{ #category : 'subsetting' }
+OPUMLExtension >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #memberEnds ifTrue: [ ^ #( #ownedEnds ) ].
+	aSlotSelector == #ownedEnds ifTrue: [ ^ #( #navigableOwnedEnds ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }

@@ -6,9 +6,8 @@ Class {
 	#superclass : 'OPUMLElement',
 	#instVars : [
 		'clauses',
-		'isDeterminate',
-		'results',
-		'isAssured'
+		'isAssured',
+		'isDeterminate'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Actions',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -38,13 +37,13 @@ OPUMLConditionalNode >> allActionsStub [
 { #category : 'accessing' }
 OPUMLConditionalNode >> clauses [
 	"The set of Clauses composing the ConditionalNode."
-	^ clauses ifNil: [ clauses := OrderedCollection new ]
+	^ clauses ifNil: [ clauses := (OPUMLToManyLinks on: self identity) slotSelector: #clauses; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLConditionalNode >> clauses: aClause [
 	"The set of Clauses composing the ConditionalNode."
-	clauses := aClause
+	self clauses replaceAllWith: aClause
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -59,32 +58,21 @@ OPUMLConditionalNode >> clientDependencies: aDependency [
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLConditionalNode >> containedEdges [
-	^ (sharedGeneralizations at: #ActivityGroup) containedEdges
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLConditionalNode >> containedEdges: anActivityEdge [
-	(sharedGeneralizations at: #ActivityGroup) containedEdges: anActivityEdge
+	"ActivityEdges immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedEdges ].
+	^ self edges asArray
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLConditionalNode >> containedNodes [
-	^ (sharedGeneralizations at: #ActivityGroup) containedNodes
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLConditionalNode >> containedNodes: anActivityNode [
-	(sharedGeneralizations at: #ActivityGroup) containedNodes: anActivityNode
+	"ActivityNodes immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedNodes ].
+	^ self nodes asArray
 ]
 
 { #category : 'accessing - Action' }
 OPUMLConditionalNode >> context [
 	^ (sharedGeneralizations at: #Action) context
-]
-
-{ #category : 'accessing - Action' }
-OPUMLConditionalNode >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
 ]
 
 { #category : 'accessing - StructuredActivityNode' }
@@ -122,11 +110,6 @@ OPUMLConditionalNode >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLConditionalNode >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - ActivityGroup' }
 OPUMLConditionalNode >> inActivity [
 	^ (sharedGeneralizations at: #ActivityGroup) inActivity
@@ -139,12 +122,14 @@ OPUMLConditionalNode >> inActivity: anActivity [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLConditionalNode >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLConditionalNode >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -209,12 +194,9 @@ OPUMLConditionalNode >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLConditionalNode >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLConditionalNode >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ self structuredNodeInputs asArray
 ]
 
 { #category : 'accessing' }
@@ -283,12 +265,14 @@ OPUMLConditionalNode >> localPreconditions: aConstraint [
 
 { #category : 'accessing - Namespace' }
 OPUMLConditionalNode >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLConditionalNode >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - StructuredActivityNode' }
@@ -326,11 +310,6 @@ OPUMLConditionalNode >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConditionalNode >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - StructuredActivityNode' }
 OPUMLConditionalNode >> nodes [
 	^ (sharedGeneralizations at: #StructuredActivityNode) nodes
@@ -353,22 +332,43 @@ OPUMLConditionalNode >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLConditionalNode >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ self results asArray
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLConditionalNode >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLConditionalNode >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self clauses do: [ :each | collectedElements addIfNotPresent: each ].
+	self edges do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nodes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self results do: [ :each | collectedElements addIfNotPresent: each ].
+	self structuredNodeInputs do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLConditionalNode >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLConditionalNode >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -396,19 +396,11 @@ OPUMLConditionalNode >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConditionalNode >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLConditionalNode >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLConditionalNode >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -423,24 +415,21 @@ OPUMLConditionalNode >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLConditionalNode >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLConditionalNode >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLConditionalNode >> results [
 	"The OutputPins that onto which are moved values from the bodyOutputs of the Clause selected for execution."
-	^ results ifNil: [ results := OrderedCollection new ]
+	^ self structuredNodeOutputs
 ]
 
 { #category : 'accessing' }
 OPUMLConditionalNode >> results: anOutputPin [
 	"The OutputPins that onto which are moved values from the bodyOutputs of the Clause selected for execution."
-	results := anOutputPin
+	self structuredNodeOutputs: anOutputPin
 ]
 
 { #category : 'accessing - StructuredActivityNode' }
@@ -465,22 +454,16 @@ OPUMLConditionalNode >> structuredNodeOutputs: anOutputPin [
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLConditionalNode >> subgroups [
-	^ (sharedGeneralizations at: #ActivityGroup) subgroups
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLConditionalNode >> subgroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) subgroups: anActivityGroup
+	"Other ActivityGroups immediately contained in this ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity subgroups ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLConditionalNode >> superGroup [
-	^ (sharedGeneralizations at: #ActivityGroup) superGroup
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLConditionalNode >> superGroup: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) superGroup: anActivityGroup
+	"The ActivityGroup immediately containing this ActivityGroup, if it is directly owned by another ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity superGroup ].
+	^ nil
 ]
 
 { #category : 'accessing - StructuredActivityNode' }

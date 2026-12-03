@@ -48,39 +48,35 @@ OPUMLPackageMerge >> receivingPackage [
 { #category : 'accessing' }
 OPUMLPackageMerge >> receivingPackage: aPackage [
 	"References the Package that is being extended with the contents of the merged package of the PackageMerge."
-	receivingPackage := OPUMLToOneLink
-		on: self identity
-		update: #packageMerges
-		from: receivingPackage
-		to: aPackage
+	| anOldReceivingPackage |
+	anOldReceivingPackage := receivingPackage.
+	receivingPackage := aPackage.
+	(OPUMLToOneLink on: self identity slot: #receivingPackage:)
+		oppositeToMany: #packageMerges;
+		updateFrom: anOldReceivingPackage to: receivingPackage
 ]
 
 { #category : 'accessing - Relationship' }
 OPUMLPackageMerge >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLPackageMerge >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self mergedPackage ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self receivingPackage ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLPackageMerge >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLPackageMerge >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self receivingPackage ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLPackageMerge >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLPackageMerge >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self mergedPackage ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]

@@ -5,9 +5,8 @@ Class {
 	#name : 'OPUMLConnectorEnd',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'role',
-		'definingEnd',
-		'partWithPort'
+		'partWithPort',
+		'role'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StructuredClassifiers',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -17,13 +16,7 @@ Class {
 { #category : 'accessing' }
 OPUMLConnectorEnd >> definingEnd [
 	"A derived property referencing the corresponding end on the Association which types the Connector owing this ConnectorEnd, if any. It is derived by selecting the end at the same place in the ordering of Association ends as this ConnectorEnd."
-	^ definingEnd
-]
-
-{ #category : 'accessing' }
-OPUMLConnectorEnd >> definingEnd: aProperty [
-	"A derived property referencing the corresponding end on the Association which types the Connector owing this ConnectorEnd, if any. It is derived by selecting the end at the same place in the ordering of Association ends as this ConnectorEnd."
-	definingEnd := aProperty
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -85,11 +78,6 @@ OPUMLConnectorEnd >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLConnectorEnd >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLConnectorEnd >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -103,6 +91,18 @@ OPUMLConnectorEnd >> lowerValue [
 { #category : 'accessing - MultiplicityElement' }
 OPUMLConnectorEnd >> lowerValue: aValueSpecification [
 	(sharedGeneralizations at: #MultiplicityElement) lowerValue: aValueSpecification
+]
+
+{ #category : 'accessing' }
+OPUMLConnectorEnd >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
@@ -126,21 +126,17 @@ OPUMLConnectorEnd >> role [
 { #category : 'accessing' }
 OPUMLConnectorEnd >> role: aConnectableElement [
 	"The ConnectableElement attached at this ConnectorEnd. When an instance of the containing Classifier is created, a link may (depending on the multiplicities) be created to an instance of the Classifier that types this ConnectableElement."
-	role := OPUMLToOneLink
-		on: self identity
-		update: #ends
-		from: role
-		to: aConnectableElement
+	| anOldRole |
+	anOldRole := role.
+	role := aConnectableElement.
+	(OPUMLToOneLink on: self identity slot: #role:)
+		oppositeToMany: #basicEnds;
+		updateFrom: anOldRole to: role
 ]
 
 { #category : 'operations - MultiplicityElement' }
 OPUMLConnectorEnd >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLConnectorEnd >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

@@ -5,7 +5,6 @@ Class {
 	#name : 'OPUMLDeploymentTarget',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'deployedElements',
 		'deployments'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Deployments',
@@ -36,27 +35,19 @@ OPUMLDeploymentTarget >> deployedElementStub [
 { #category : 'accessing' }
 OPUMLDeploymentTarget >> deployedElements [
 	"The set of elements that are manifested in an Artifact that is involved in Deployment to a DeploymentTarget."
-	^ deployedElements ifNil: [ deployedElements := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLDeploymentTarget >> deployedElements: aPackageableElement [
-	"The set of elements that are manifested in an Artifact that is involved in Deployment to a DeploymentTarget."
-	deployedElements := aPackageableElement
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLDeploymentTarget >> deployments [
 	"The set of Deployments for a DeploymentTarget."
-	^ deployments ifNil: [ deployments := OPUMLToManyLinks on: self identity opposite: #location: ]
+	^ deployments ifNil: [ deployments := (OPUMLToManyLinks on: self identity opposite: #location:) slotSelector: #deployments; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLDeploymentTarget >> deployments: aDeployment [
 	"The set of Deployments for a DeploymentTarget."
-	self deployments
-		removeAll;
-		addAll: aDeployment
+	self deployments replaceAllWith: aDeployment
 ]
 
 { #category : 'initialization' }
@@ -97,19 +88,21 @@ OPUMLDeploymentTarget >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDeploymentTarget >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLDeploymentTarget >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self deployments do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLDeploymentTarget >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLDeploymentTarget >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

@@ -37,21 +37,16 @@ OPUMLCreateLinkAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLCreateLinkAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing' }
 OPUMLCreateLinkAction >> endDatas [
 	"The LinkEndData that specifies the values to be placed on the Association ends for the new link."
-	^ endDatas ifNil: [ endDatas := OrderedCollection new ]
+	^ endDatas ifNil: [ endDatas := (OPUMLToManyLinks on: self identity) slotSelector: #endDatas; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLCreateLinkAction >> endDatas: aLinkEndCreationData [
 	"The LinkEndData that specifies the values to be placed on the Association ends for the new link."
-	endDatas := aLinkEndCreationData
+	self endDatas replaceAllWith: aLinkEndCreationData
 ]
 
 { #category : 'accessing - ExecutableNode' }
@@ -66,12 +61,14 @@ OPUMLCreateLinkAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLCreateLinkAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLCreateLinkAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -145,12 +142,9 @@ OPUMLCreateLinkAction >> inputValues: anInputPin [
 
 { #category : 'accessing - Action' }
 OPUMLCreateLinkAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLCreateLinkAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ self inputValues asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -218,11 +212,6 @@ OPUMLCreateLinkAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLCreateLinkAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ActivityNode' }
 OPUMLCreateLinkAction >> outgoings [
 	^ (sharedGeneralizations at: #ActivityNode) outgoings
@@ -235,12 +224,25 @@ OPUMLCreateLinkAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLCreateLinkAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ #(  )
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLCreateLinkAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLCreateLinkAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self endDatas do: [ :each | collectedElements addIfNotPresent: each ].
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inputValues do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -248,19 +250,11 @@ OPUMLCreateLinkAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLCreateLinkAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLCreateLinkAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLCreateLinkAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -275,12 +269,9 @@ OPUMLCreateLinkAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLCreateLinkAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLCreateLinkAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

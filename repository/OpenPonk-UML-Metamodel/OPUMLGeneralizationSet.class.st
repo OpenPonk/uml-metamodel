@@ -34,9 +34,7 @@ OPUMLGeneralizationSet >> generalizations [
 { #category : 'accessing' }
 OPUMLGeneralizationSet >> generalizations: aGeneralization [
 	"Designates the instances of Generalization that are members of this GeneralizationSet."
-	self generalizations
-		removeAll;
-		addAll: aGeneralization
+	self generalizations replaceAllWith: aGeneralization
 ]
 
 { #category : 'initialization' }
@@ -103,9 +101,15 @@ OPUMLGeneralizationSet >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLGeneralizationSet >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLGeneralizationSet >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -127,11 +131,12 @@ OPUMLGeneralizationSet >> powertype [
 { #category : 'accessing' }
 OPUMLGeneralizationSet >> powertype: aClassifier [
 	"Designates the Classifier that is defined as the power type for the associated GeneralizationSet, if there is one."
-	powertype := OPUMLToOneLink
-		on: self identity
-		update: #powertypeExtents
-		from: powertype
-		to: aClassifier
+	| anOldPowertype |
+	anOldPowertype := powertype.
+	powertype := aClassifier.
+	(OPUMLToOneLink on: self identity slot: #powertype:)
+		oppositeToMany: #powertypeExtents;
+		updateFrom: anOldPowertype to: powertype
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -139,9 +144,10 @@ OPUMLGeneralizationSet >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLGeneralizationSet >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLGeneralizationSet >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

@@ -83,9 +83,16 @@ OPUMLIntervalConstraint >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLIntervalConstraint >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLIntervalConstraint >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self specification ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -103,11 +110,6 @@ OPUMLIntervalConstraint >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLIntervalConstraint >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLIntervalConstraint >> specification [
 	"The Interval that specifies the condition of the IntervalConstraint."
@@ -117,7 +119,18 @@ OPUMLIntervalConstraint >> specification [
 { #category : 'accessing' }
 OPUMLIntervalConstraint >> specification: anInterval [
 	"The Interval that specifies the condition of the IntervalConstraint."
-	specification := anInterval
+	| anOldSpecification |
+	anOldSpecification := specification.
+	specification := anInterval.
+	(OPUMLToOneLink on: self identity slot: #specification:)
+		beComposite;
+		updateFrom: anOldSpecification to: specification
+]
+
+{ #category : 'subsetting' }
+OPUMLIntervalConstraint >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

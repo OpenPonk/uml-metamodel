@@ -107,9 +107,15 @@ OPUMLInformationFlow >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInformationFlow >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInformationFlow >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -125,11 +131,6 @@ OPUMLInformationFlow >> owningTemplateParameter: aTemplateParameter [
 { #category : 'accessing - NamedElement' }
 OPUMLInformationFlow >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLInformationFlow >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -182,32 +183,33 @@ OPUMLInformationFlow >> realizingMessages: aMessage [
 
 { #category : 'accessing - Relationship' }
 OPUMLInformationFlow >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLInformationFlow >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self informationSources do: [ :each | collectedElements addIfNotPresent: each ].
+	self informationTargets do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLInformationFlow >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self informationSources asArray
 ]
 
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLInformationFlow >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+{ #category : 'subsetting' }
+OPUMLInformationFlow >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLInformationFlow >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLInformationFlow >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self informationTargets asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }

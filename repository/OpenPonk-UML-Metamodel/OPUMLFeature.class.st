@@ -5,7 +5,6 @@ Class {
 	#name : 'OPUMLFeature',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'featuringClassifier',
 		'isStatic'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Classification',
@@ -26,17 +25,8 @@ OPUMLFeature >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLFeature >> featuringClassifier [
 	"The Classifiers that have this Feature as a feature."
-	^ featuringClassifier
-]
-
-{ #category : 'accessing' }
-OPUMLFeature >> featuringClassifier: aClassifier [
-	"The Classifiers that have this Feature as a feature."
-	featuringClassifier := OPUMLToOneLink
-		on: self identity
-		update: #features
-		from: featuringClassifier
-		to: aClassifier
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	^ nil
 ]
 
 { #category : 'initialization' }
@@ -100,9 +90,15 @@ OPUMLFeature >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLFeature >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLFeature >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -110,29 +106,18 @@ OPUMLFeature >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLFeature >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLFeature >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLFeature >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ #(  )
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLFeature >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLFeature >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

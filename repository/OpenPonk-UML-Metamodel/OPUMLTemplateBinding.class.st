@@ -23,11 +23,12 @@ OPUMLTemplateBinding >> boundElement [
 { #category : 'accessing' }
 OPUMLTemplateBinding >> boundElement: aTemplateableElement [
 	"The TemplateableElement that is bound by this TemplateBinding."
-	boundElement := OPUMLToOneLink
-		on: self identity
-		update: #templateBindings
-		from: boundElement
-		to: aTemplateableElement
+	| anOldBoundElement |
+	anOldBoundElement := boundElement.
+	boundElement := aTemplateableElement.
+	(OPUMLToOneLink on: self identity slot: #boundElement:)
+		oppositeToMany: #templateBindings;
+		updateFrom: anOldBoundElement to: boundElement
 ]
 
 { #category : 'initialization' }
@@ -45,27 +46,37 @@ OPUMLTemplateBinding >> initializeSharedGeneralizations [
 ]
 
 { #category : 'accessing' }
+OPUMLTemplateBinding >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self parameterSubstitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
+]
+
+{ #category : 'accessing' }
 OPUMLTemplateBinding >> parameterSubstitutions [
 	"The TemplateParameterSubstitutions owned by this TemplateBinding."
-	^ parameterSubstitutions ifNil: [ parameterSubstitutions := OPUMLToManyLinks on: self identity opposite: #templateBinding: ]
+	^ parameterSubstitutions ifNil: [ parameterSubstitutions := (OPUMLToManyLinks on: self identity opposite: #templateBinding:) slotSelector: #parameterSubstitutions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLTemplateBinding >> parameterSubstitutions: aTemplateParameterSubstitution [
 	"The TemplateParameterSubstitutions owned by this TemplateBinding."
-	self parameterSubstitutions
-		removeAll;
-		addAll: aTemplateParameterSubstitution
+	self parameterSubstitutions replaceAllWith: aTemplateParameterSubstitution
 ]
 
 { #category : 'accessing - Relationship' }
 OPUMLTemplateBinding >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLTemplateBinding >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self boundElement ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self signature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
@@ -82,20 +93,14 @@ OPUMLTemplateBinding >> signature: aTemplateSignature [
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLTemplateBinding >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLTemplateBinding >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self boundElement ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLTemplateBinding >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLTemplateBinding >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self signature ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]

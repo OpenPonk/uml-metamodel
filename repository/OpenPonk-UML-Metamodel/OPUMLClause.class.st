@@ -73,9 +73,7 @@ OPUMLClause >> predecessorClauses [
 { #category : 'accessing' }
 OPUMLClause >> predecessorClauses: aClause [
 	"A set of Clauses whose tests must all evaluate to false before this Clause can evaluate its test."
-	self predecessorClauses
-		removeAll;
-		addAll: aClause
+	self predecessorClauses replaceAllWith: aClause
 ]
 
 { #category : 'accessing' }
@@ -87,9 +85,7 @@ OPUMLClause >> successorClauses [
 { #category : 'accessing' }
 OPUMLClause >> successorClauses: aClause [
 	"A set of Clauses that may not evaluate their tests unless the test for this Clause evaluates to false."
-	self successorClauses
-		removeAll;
-		addAll: aClause
+	self successorClauses replaceAllWith: aClause
 ]
 
 { #category : 'accessing' }

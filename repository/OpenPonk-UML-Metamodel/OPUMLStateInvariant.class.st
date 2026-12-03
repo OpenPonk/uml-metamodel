@@ -5,7 +5,6 @@ Class {
 	#name : 'OPUMLStateInvariant',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'covered',
 		'invariant'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Interactions',
@@ -26,13 +25,13 @@ OPUMLStateInvariant >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLStateInvariant >> covered [
 	"References the Lifeline on which the StateInvariant appears."
-	^ covered
+	^ self covereds ifEmpty: [ nil ] ifNotEmpty: [ :items | items first ]
 ]
 
 { #category : 'accessing' }
 OPUMLStateInvariant >> covered: aLifeline [
 	"References the Lifeline on which the StateInvariant appears."
-	covered := aLifeline
+	self covereds: (aLifeline ifNil: [ #(  ) ] ifNotNil: [ { aLifeline } ])
 ]
 
 { #category : 'accessing - InteractionFragment' }
@@ -98,7 +97,12 @@ OPUMLStateInvariant >> invariant [
 { #category : 'accessing' }
 OPUMLStateInvariant >> invariant: aConstraint [
 	"A Constraint that should hold at runtime for this StateInvariant."
-	invariant := aConstraint
+	| anOldInvariant |
+	anOldInvariant := invariant.
+	invariant := aConstraint.
+	(OPUMLToOneLink on: self identity slot: #invariant:)
+		beComposite;
+		updateFrom: anOldInvariant to: invariant
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -126,19 +130,22 @@ OPUMLStateInvariant >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLStateInvariant >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLStateInvariant >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self invariant ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLStateInvariant >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLStateInvariant >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

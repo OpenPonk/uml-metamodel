@@ -38,11 +38,6 @@ OPUMLAddVariableValueAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLAddVariableValueAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing - ExecutableNode' }
 OPUMLAddVariableValueAction >> handlers [
 	^ (sharedGeneralizations at: #ExecutableNode) handlers
@@ -55,12 +50,14 @@ OPUMLAddVariableValueAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLAddVariableValueAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLAddVariableValueAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -124,12 +121,13 @@ OPUMLAddVariableValueAction >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLAddVariableValueAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLAddVariableValueAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	collectedElements := OrderedCollection new.
+	self insertAt ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self value ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
@@ -141,7 +139,12 @@ OPUMLAddVariableValueAction >> insertAt [
 { #category : 'accessing' }
 OPUMLAddVariableValueAction >> insertAt: anInputPin [
 	"The InputPin that gives the position at which to insert a new value or move an existing value in ordered Variables. The type of the insertAt InputPin is UnlimitedNatural, but the value cannot be zero. It is omitted for unordered Variables."
-	insertAt := anInputPin
+	| anOldInsertAt |
+	anOldInsertAt := insertAt.
+	insertAt := anInputPin.
+	(OPUMLToOneLink on: self identity slot: #insertAt:)
+		beComposite;
+		updateFrom: anOldInsertAt to: insertAt
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -221,11 +224,6 @@ OPUMLAddVariableValueAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAddVariableValueAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ActivityNode' }
 OPUMLAddVariableValueAction >> outgoings [
 	^ (sharedGeneralizations at: #ActivityNode) outgoings
@@ -238,12 +236,25 @@ OPUMLAddVariableValueAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLAddVariableValueAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ #(  )
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLAddVariableValueAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLAddVariableValueAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self insertAt ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self value ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -251,19 +262,11 @@ OPUMLAddVariableValueAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAddVariableValueAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLAddVariableValueAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAddVariableValueAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -278,12 +281,9 @@ OPUMLAddVariableValueAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLAddVariableValueAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAddVariableValueAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'evaluating' }

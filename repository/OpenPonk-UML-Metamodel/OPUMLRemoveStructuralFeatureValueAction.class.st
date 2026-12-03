@@ -38,11 +38,6 @@ OPUMLRemoveStructuralFeatureValueAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLRemoveStructuralFeatureValueAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing - ExecutableNode' }
 OPUMLRemoveStructuralFeatureValueAction >> handlers [
 	^ (sharedGeneralizations at: #ExecutableNode) handlers
@@ -55,12 +50,14 @@ OPUMLRemoveStructuralFeatureValueAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLRemoveStructuralFeatureValueAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLRemoveStructuralFeatureValueAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -124,12 +121,14 @@ OPUMLRemoveStructuralFeatureValueAction >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLRemoveStructuralFeatureValueAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLRemoveStructuralFeatureValueAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	collectedElements := OrderedCollection new.
+	self object ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self removeAt ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self value ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -209,11 +208,6 @@ OPUMLRemoveStructuralFeatureValueAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRemoveStructuralFeatureValueAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - StructuralFeatureAction' }
 OPUMLRemoveStructuralFeatureValueAction >> object [
 	^ (sharedGeneralizations at: #StructuralFeatureAction) object
@@ -236,12 +230,27 @@ OPUMLRemoveStructuralFeatureValueAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLRemoveStructuralFeatureValueAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ self result ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLRemoveStructuralFeatureValueAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLRemoveStructuralFeatureValueAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self object ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self removeAt ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self result ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self value ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -249,19 +258,11 @@ OPUMLRemoveStructuralFeatureValueAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRemoveStructuralFeatureValueAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLRemoveStructuralFeatureValueAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLRemoveStructuralFeatureValueAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -276,12 +277,9 @@ OPUMLRemoveStructuralFeatureValueAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLRemoveStructuralFeatureValueAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLRemoveStructuralFeatureValueAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -293,7 +291,12 @@ OPUMLRemoveStructuralFeatureValueAction >> removeAt [
 { #category : 'accessing' }
 OPUMLRemoveStructuralFeatureValueAction >> removeAt: anInputPin [
 	"An InputPin that provides the position of an existing value to remove in ordered, nonunique structural features. The type of the removeAt InputPin is UnlimitedNatural, but the value cannot be zero or unlimited."
-	removeAt := anInputPin
+	| anOldRemoveAt |
+	anOldRemoveAt := removeAt.
+	removeAt := anInputPin.
+	(OPUMLToOneLink on: self identity slot: #removeAt:)
+		beComposite;
+		updateFrom: anOldRemoveAt to: removeAt
 ]
 
 { #category : 'accessing - WriteStructuralFeatureAction' }

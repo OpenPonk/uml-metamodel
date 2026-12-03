@@ -6,11 +6,10 @@ Class {
 	#name : 'OPUMLAssociation',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'ownedEnds',
-		'endTypes',
 		'isDerived',
 		'memberEnds',
-		'navigableOwnedEnds'
+		'navigableOwnedEnds',
+		'ownedEnds'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StructuredClassifiers',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -29,12 +28,9 @@ OPUMLAssociation >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLAssociation >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLAssociation >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -80,23 +76,18 @@ OPUMLAssociation >> endTypeStub [
 { #category : 'accessing' }
 OPUMLAssociation >> endTypes [
 	"The Classifiers that are used as types of the ends of the Association."
-	^ endTypes ifNil: [ endTypes := OrderedCollection new ]
-]
 
-{ #category : 'accessing' }
-OPUMLAssociation >> endTypes: aType [
-	"The Classifiers that are used as types of the ends of the Association."
-	endTypes := aType
+	| result |
+	result := OrderedCollection new.
+	self memberEnds do: [ :each | each type ifNotNil: [ :endType | result addIfNotPresent: endType ] ].
+	^ result asArray
 ]
 
 { #category : 'accessing - Classifier' }
 OPUMLAssociation >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLAssociation >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	self == self identity ifFalse: [ ^ self identity features ].
+	^ self ownedEnds asArray
 ]
 
 { #category : 'operations - Classifier' }
@@ -119,29 +110,14 @@ OPUMLAssociation >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLAssociation >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLAssociation >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLAssociation >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLAssociation >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLAssociation >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -211,25 +187,27 @@ OPUMLAssociation >> isLeaf: aBoolean [
 { #category : 'accessing' }
 OPUMLAssociation >> memberEnds [
 	"Each end represents participation of instances of the Classifier connected to the end in links of the Association."
-	^ memberEnds ifNil: [ memberEnds := OPUMLToManyLinks on: self identity opposite: #association: ]
+	^ memberEnds ifNil: [ memberEnds := (OPUMLToManyLinks on: self identity opposite: #association:) slotSelector: #memberEnds; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLAssociation >> memberEnds: aProperty [
 	"Each end represents participation of instances of the Classifier connected to the end in links of the Association."
-	self memberEnds
-		removeAll;
-		addAll: aProperty
+	self memberEnds replaceAllWith: aProperty
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLAssociation >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLAssociation >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self memberEnds do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -257,45 +235,61 @@ OPUMLAssociation >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAssociation >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLAssociation >> navigableOwnedEnds [
 	"The navigable ends that are owned by the Association itself."
-	^ navigableOwnedEnds ifNil: [ navigableOwnedEnds := OrderedCollection new ]
+	^ navigableOwnedEnds ifNil: [ navigableOwnedEnds := (OPUMLToManyLinks on: self identity) supersetSelectors: #( #ownedEnds ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLAssociation >> navigableOwnedEnds: aProperty [
 	"The navigable ends that are owned by the Association itself."
-	navigableOwnedEnds := aProperty
+	self navigableOwnedEnds replaceAllWith: aProperty
+]
+
+{ #category : 'accessing' }
+OPUMLAssociation >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedEnds do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
 OPUMLAssociation >> ownedEnds [
 	"The ends that are owned by the Association itself."
-	^ ownedEnds ifNil: [ ownedEnds := OPUMLToManyLinks on: self identity opposite: #owningAssociation: ]
+	^ ownedEnds ifNil: [ ownedEnds := (OPUMLToManyLinks on: self identity opposite: #owningAssociation:) slotSelector: #ownedEnds; beComposite; beNamespaceMember; supersetSelectors: #( #memberEnds ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLAssociation >> ownedEnds: aProperty [
 	"The ends that are owned by the Association itself."
-	self ownedEnds
-		removeAll;
-		addAll: aProperty
+	self ownedEnds replaceAllWith: aProperty
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLAssociation >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLAssociation >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedEnds do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -401,11 +395,6 @@ OPUMLAssociation >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAssociation >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLAssociation >> redefinedClassifiers [
 	^ (sharedGeneralizations at: #Classifier) redefinedClassifiers
@@ -418,32 +407,23 @@ OPUMLAssociation >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLAssociation >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAssociation >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLAssociation >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAssociation >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Relationship' }
 OPUMLAssociation >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLAssociation >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	^ self endTypes asArray
 ]
 
 { #category : 'accessing - Classifier' }
@@ -454,6 +434,15 @@ OPUMLAssociation >> representation [
 { #category : 'accessing - Classifier' }
 OPUMLAssociation >> representation: aCollaborationUse [
 	(sharedGeneralizations at: #Classifier) representation: aCollaborationUse
+]
+
+{ #category : 'subsetting' }
+OPUMLAssociation >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #memberEnds ifTrue: [ ^ #( #ownedEnds ) ].
+	aSlotSelector == #ownedEnds ifTrue: [ ^ #( #navigableOwnedEnds ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }

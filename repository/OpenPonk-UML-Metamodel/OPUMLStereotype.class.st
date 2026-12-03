@@ -5,8 +5,7 @@ Class {
 	#name : 'OPUMLStereotype',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'icons',
-		'profile'
+		'icons'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Packages',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -25,12 +24,9 @@ OPUMLStereotype >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLStereotype >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLStereotype >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - BehavioredClassifier' }
@@ -88,19 +84,17 @@ OPUMLStereotype >> extensions [
 	^ (sharedGeneralizations at: #Class) extensions
 ]
 
-{ #category : 'accessing - Class' }
-OPUMLStereotype >> extensions: anExtension [
-	(sharedGeneralizations at: #Class) extensions: anExtension
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLStereotype >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLStereotype >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity features ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - Classifier' }
@@ -123,21 +117,16 @@ OPUMLStereotype >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLStereotype >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing' }
 OPUMLStereotype >> icons [
 	"Stereotype can change the graphical appearance of the extended model element by using attached icons. When this association is not null, it references the location of the icon content to be displayed within diagrams presenting the extended model elements."
-	^ icons ifNil: [ icons := OrderedCollection new ]
+	^ icons ifNil: [ icons := (OPUMLToManyLinks on: self identity) slotSelector: #icons; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLStereotype >> icons: anImage [
 	"Stereotype can change the graphical appearance of the extended model element by using attached icons. When this association is not null, it references the location of the icon content to be displayed within diagrams presenting the extended model elements."
-	icons := anImage
+	self icons replaceAllWith: anImage
 ]
 
 { #category : 'accessing - Namespace' }
@@ -145,19 +134,9 @@ OPUMLStereotype >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLStereotype >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLStereotype >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLStereotype >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -236,12 +215,21 @@ OPUMLStereotype >> isLeaf: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLStereotype >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLStereotype >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -267,11 +255,6 @@ OPUMLStereotype >> nameExpression: aStringExpression [
 { #category : 'accessing - NamedElement' }
 OPUMLStereotype >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLStereotype >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
 ]
 
 { #category : 'accessing - Class' }
@@ -314,14 +297,49 @@ OPUMLStereotype >> ownedConnectors: aConnector [
 	(sharedGeneralizations at: #StructuredClassifier) ownedConnectors: aConnector
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLStereotype >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLStereotype >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self icons do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLStereotype >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLStereotype >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Class' }
@@ -337,11 +355,6 @@ OPUMLStereotype >> ownedOperations: anOperation [
 { #category : 'accessing - EncapsulatedClassifier' }
 OPUMLStereotype >> ownedPorts [
 	^ (sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts
-]
-
-{ #category : 'accessing - EncapsulatedClassifier' }
-OPUMLStereotype >> ownedPorts: aPort [
-	(sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts: aPort
 ]
 
 { #category : 'accessing - Class' }
@@ -424,11 +437,6 @@ OPUMLStereotype >> parts [
 	^ (sharedGeneralizations at: #StructuredClassifier) parts
 ]
 
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLStereotype >> parts: aProperty [
-	(sharedGeneralizations at: #StructuredClassifier) parts: aProperty
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLStereotype >> powertypeExtents [
 	^ (sharedGeneralizations at: #Classifier) powertypeExtents
@@ -442,13 +450,13 @@ OPUMLStereotype >> powertypeExtents: aGeneralizationSet [
 { #category : 'accessing' }
 OPUMLStereotype >> profile [
 	"The profile that directly or indirectly contains this stereotype."
-	^ profile
-]
 
-{ #category : 'accessing' }
-OPUMLStereotype >> profile: aProfile [
-	"The profile that directly or indirectly contains this stereotype."
-	profile := aProfile
+	| current |
+	current := self owner.
+	[ current isNotNil ] whileTrue: [
+			(current oclIsKindOf: #Profile) ifTrue: [ ^ current ].
+			current := current owner ].
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -466,11 +474,6 @@ OPUMLStereotype >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLStereotype >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLStereotype >> redefinedClassifiers [
 	^ (sharedGeneralizations at: #Classifier) redefinedClassifiers
@@ -483,22 +486,16 @@ OPUMLStereotype >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLStereotype >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLStereotype >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLStereotype >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLStereotype >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -513,12 +510,17 @@ OPUMLStereotype >> representation: aCollaborationUse [
 
 { #category : 'accessing - StructuredClassifier' }
 OPUMLStereotype >> roles [
-	^ (sharedGeneralizations at: #StructuredClassifier) roles
+	"The roles that instances may play in this StructuredClassifier."
+	self == self identity ifFalse: [ ^ self identity roles ].
+	^ self ownedAttributes asArray
 ]
 
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLStereotype >> roles: aConnectableElement [
-	(sharedGeneralizations at: #StructuredClassifier) roles: aConnectableElement
+{ #category : 'subsetting' }
+OPUMLStereotype >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -534,11 +536,6 @@ OPUMLStereotype >> substitutions: aSubstitution [
 { #category : 'accessing - Class' }
 OPUMLStereotype >> superClasses [
 	^ (sharedGeneralizations at: #Class) superClasses
-]
-
-{ #category : 'accessing - Class' }
-OPUMLStereotype >> superClasses: aClass [
-	(sharedGeneralizations at: #Class) superClasses: aClass
 ]
 
 { #category : 'accessing - TemplateableElement' }

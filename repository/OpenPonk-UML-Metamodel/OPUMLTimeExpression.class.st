@@ -37,7 +37,12 @@ OPUMLTimeExpression >> expr [
 { #category : 'accessing' }
 OPUMLTimeExpression >> expr: aValueSpecification [
 	"A ValueSpecification that evaluates to the value of the TimeExpression."
-	expr := aValueSpecification
+	| anOldExpr |
+	anOldExpr := expr.
+	expr := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #expr:)
+		beComposite;
+		updateFrom: anOldExpr to: expr
 ]
 
 { #category : 'initialization' }
@@ -97,11 +102,6 @@ OPUMLTimeExpression >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTimeExpression >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLTimeExpression >> observations [
 	"Refers to the Observations that are involved in the computation of the TimeExpression value."
@@ -112,6 +112,18 @@ OPUMLTimeExpression >> observations [
 OPUMLTimeExpression >> observations: anObservation [
 	"Refers to the Observations that are involved in the computation of the TimeExpression value."
 	observations := anObservation
+]
+
+{ #category : 'accessing' }
+OPUMLTimeExpression >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self expr ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -129,11 +141,6 @@ OPUMLTimeExpression >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTimeExpression >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'operations - ValueSpecification' }
 OPUMLTimeExpression >> realValue [
 	^ (sharedGeneralizations at: #ValueSpecification) realValue
@@ -142,6 +149,12 @@ OPUMLTimeExpression >> realValue [
 { #category : 'operations - ValueSpecification' }
 OPUMLTimeExpression >> stringValue [
 	^ (sharedGeneralizations at: #ValueSpecification) stringValue
+]
+
+{ #category : 'subsetting' }
+OPUMLTimeExpression >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

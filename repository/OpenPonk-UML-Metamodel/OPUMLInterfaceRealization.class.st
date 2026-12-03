@@ -42,7 +42,12 @@ OPUMLInterfaceRealization >> contract [
 { #category : 'accessing' }
 OPUMLInterfaceRealization >> contract: anInterface [
 	"References the Interface specifying the conformance contract."
-	contract := anInterface
+	| anOldContract |
+	anOldContract := contract.
+	contract := anInterface.
+	(OPUMLToOneLink on: self identity slot: #contract:)
+		supersetSelectors: #( #suppliers );
+		updateFrom: anOldContract to: contract
 ]
 
 { #category : 'accessing' }
@@ -54,11 +59,13 @@ OPUMLInterfaceRealization >> implementingClassifier [
 { #category : 'accessing' }
 OPUMLInterfaceRealization >> implementingClassifier: aBehavioredClassifier [
 	"References the BehavioredClassifier that owns this InterfaceRealization, i.e., the BehavioredClassifier that realizes the Interface to which it refers."
-	implementingClassifier := OPUMLToOneLink
-		on: self identity
-		update: #interfaceRealizations
-		from: implementingClassifier
-		to: aBehavioredClassifier
+	| anOldImplementingClassifier |
+	anOldImplementingClassifier := implementingClassifier.
+	implementingClassifier := aBehavioredClassifier.
+	(OPUMLToOneLink on: self identity slot: #implementingClassifier:)
+		oppositeToMany: #interfaceRealizations;
+		supersetSelectors: #( #clients );
+		updateFrom: anOldImplementingClassifier to: implementingClassifier
 ]
 
 { #category : 'initialization' }
@@ -116,9 +123,16 @@ OPUMLInterfaceRealization >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInterfaceRealization >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInterfaceRealization >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self mapping ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -136,29 +150,30 @@ OPUMLInterfaceRealization >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInterfaceRealization >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Relationship' }
 OPUMLInterfaceRealization >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLInterfaceRealization >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self clients do: [ :each | collectedElements addIfNotPresent: each ].
+	self suppliers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLInterfaceRealization >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self clients asArray
 ]
 
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLInterfaceRealization >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+{ #category : 'subsetting' }
+OPUMLInterfaceRealization >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #clients ifTrue: [ ^ #( #implementingClassifier: ) ].
+	aSlotSelector == #suppliers ifTrue: [ ^ #( #contract: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Dependency' }
@@ -173,12 +188,9 @@ OPUMLInterfaceRealization >> suppliers: aNamedElement [
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLInterfaceRealization >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLInterfaceRealization >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self suppliers asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }

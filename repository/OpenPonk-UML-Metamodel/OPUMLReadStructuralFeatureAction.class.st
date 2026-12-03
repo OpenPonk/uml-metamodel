@@ -37,11 +37,6 @@ OPUMLReadStructuralFeatureAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLReadStructuralFeatureAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing - ExecutableNode' }
 OPUMLReadStructuralFeatureAction >> handlers [
 	^ (sharedGeneralizations at: #ExecutableNode) handlers
@@ -54,12 +49,14 @@ OPUMLReadStructuralFeatureAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLReadStructuralFeatureAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLReadStructuralFeatureAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -122,12 +119,9 @@ OPUMLReadStructuralFeatureAction >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLReadStructuralFeatureAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLReadStructuralFeatureAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ self object ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -195,11 +189,6 @@ OPUMLReadStructuralFeatureAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLReadStructuralFeatureAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - StructuralFeatureAction' }
 OPUMLReadStructuralFeatureAction >> object [
 	^ (sharedGeneralizations at: #StructuralFeatureAction) object
@@ -222,12 +211,25 @@ OPUMLReadStructuralFeatureAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLReadStructuralFeatureAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ self result ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLReadStructuralFeatureAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLReadStructuralFeatureAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self object ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self result ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -235,19 +237,11 @@ OPUMLReadStructuralFeatureAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLReadStructuralFeatureAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLReadStructuralFeatureAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLReadStructuralFeatureAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -262,12 +256,9 @@ OPUMLReadStructuralFeatureAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLReadStructuralFeatureAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLReadStructuralFeatureAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -279,7 +270,12 @@ OPUMLReadStructuralFeatureAction >> result [
 { #category : 'accessing' }
 OPUMLReadStructuralFeatureAction >> result: anOutputPin [
 	"The OutputPin on which the result values are placed."
-	result := anOutputPin
+	| anOldResult |
+	anOldResult := result.
+	result := anOutputPin.
+	(OPUMLToOneLink on: self identity slot: #result:)
+		beComposite;
+		updateFrom: anOldResult to: result
 ]
 
 { #category : 'accessing - StructuralFeatureAction' }

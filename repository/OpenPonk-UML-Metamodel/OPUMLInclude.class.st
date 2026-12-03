@@ -44,11 +44,12 @@ OPUMLInclude >> includingCase [
 { #category : 'accessing' }
 OPUMLInclude >> includingCase: anUseCase [
 	"The UseCase which includes the addition and owns the Include relationship."
-	includingCase := OPUMLToOneLink
-		on: self identity
-		update: #includes
-		from: includingCase
-		to: anUseCase
+	| anOldIncludingCase |
+	anOldIncludingCase := includingCase.
+	includingCase := anUseCase.
+	(OPUMLToOneLink on: self identity slot: #includingCase:)
+		oppositeToMany: #includes;
+		updateFrom: anOldIncludingCase to: includingCase
 ]
 
 { #category : 'initialization' }
@@ -92,9 +93,15 @@ OPUMLInclude >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInclude >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInclude >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -102,39 +109,29 @@ OPUMLInclude >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInclude >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Relationship' }
 OPUMLInclude >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLInclude >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self addition ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self includingCase ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLInclude >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLInclude >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self includingCase ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLInclude >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLInclude >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self addition ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - NamedElement' }

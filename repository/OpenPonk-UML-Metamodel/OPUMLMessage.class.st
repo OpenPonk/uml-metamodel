@@ -5,14 +5,13 @@ Class {
 	#name : 'OPUMLMessage',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'receiveEvent',
-		'messageSort',
-		'messageKind',
-		'interaction',
 		'arguments',
+		'connector',
+		'interaction',
+		'messageSort',
+		'receiveEvent',
 		'sendEvent',
-		'signature',
-		'connector'
+		'signature'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Interactions',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -22,13 +21,13 @@ Class {
 { #category : 'accessing' }
 OPUMLMessage >> arguments [
 	"The arguments of the Message."
-	^ arguments ifNil: [ arguments := OrderedCollection new ]
+	^ arguments ifNil: [ arguments := (OPUMLToManyLinks on: self identity) slotSelector: #arguments; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLMessage >> arguments: aValueSpecification [
 	"The arguments of the Message."
-	arguments := aValueSpecification
+	self arguments replaceAllWith: aValueSpecification
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -75,11 +74,12 @@ OPUMLMessage >> interaction [
 { #category : 'accessing' }
 OPUMLMessage >> interaction: anInteraction [
 	"The enclosing Interaction owning the Message."
-	interaction := OPUMLToOneLink
-		on: self identity
-		update: #messages
-		from: interaction
-		to: anInteraction
+	| anOldInteraction |
+	anOldInteraction := interaction.
+	interaction := anInteraction.
+	(OPUMLToOneLink on: self identity slot: #interaction:)
+		oppositeToMany: #messages;
+		updateFrom: anOldInteraction to: interaction
 ]
 
 { #category : 'operations - stubs' }
@@ -95,13 +95,7 @@ OPUMLMessage >> isDistinguishableFromStub [
 { #category : 'accessing' }
 OPUMLMessage >> messageKind [
 	"The derived kind of the Message (complete, lost, found, or unknown)."
-	^ messageKind
-]
-
-{ #category : 'accessing' }
-OPUMLMessage >> messageKind: aMessageKind [
-	"The derived kind of the Message (complete, lost, found, or unknown)."
-	messageKind := aMessageKind
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -151,19 +145,21 @@ OPUMLMessage >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLMessage >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLMessage >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self arguments do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLMessage >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLMessage >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }

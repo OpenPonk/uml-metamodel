@@ -19,13 +19,13 @@ Class {
 { #category : 'accessing' }
 OPUMLInteraction >> actions [
 	"Actions owned by the Interaction."
-	^ actions ifNil: [ actions := OrderedCollection new ]
+	^ actions ifNil: [ actions := (OPUMLToManyLinks on: self identity) slotSelector: #actions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> actions: anAction [
 	"Actions owned by the Interaction."
-	actions := anAction
+	self actions replaceAllWith: anAction
 ]
 
 { #category : 'operations - Classifier' }
@@ -40,12 +40,9 @@ OPUMLInteraction >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLInteraction >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLInteraction >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - BehavioredClassifier' }
@@ -81,11 +78,6 @@ OPUMLInteraction >> collaborationUses: aCollaborationUse [
 { #category : 'accessing - Behavior' }
 OPUMLInteraction >> context [
 	^ (sharedGeneralizations at: #Behavior) context
-]
-
-{ #category : 'accessing - Behavior' }
-OPUMLInteraction >> context: aBehavioredClassifier [
-	(sharedGeneralizations at: #Behavior) context: aBehavioredClassifier
 ]
 
 { #category : 'accessing - InteractionFragment' }
@@ -133,45 +125,41 @@ OPUMLInteraction >> extensions [
 	^ (sharedGeneralizations at: #Class) extensions
 ]
 
-{ #category : 'accessing - Class' }
-OPUMLInteraction >> extensions: anExtension [
-	(sharedGeneralizations at: #Class) extensions: anExtension
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLInteraction >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLInteraction >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity features ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> formalGates [
 	"Specifies the gates that form the message interface between this Interaction and any InteractionUses which reference it."
-	^ formalGates ifNil: [ formalGates := OrderedCollection new ]
+	^ formalGates ifNil: [ formalGates := (OPUMLToManyLinks on: self identity) slotSelector: #formalGates; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> formalGates: aGate [
 	"Specifies the gates that form the message interface between this Interaction and any InteractionUses which reference it."
-	formalGates := aGate
+	self formalGates replaceAllWith: aGate
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> fragments [
 	"The ordered set of fragments in the Interaction."
-	^ fragments ifNil: [ fragments := OPUMLToManyLinks on: self identity opposite: #enclosingInteraction: ]
+	^ fragments ifNil: [ fragments := (OPUMLToManyLinks on: self identity opposite: #enclosingInteraction:) slotSelector: #fragments; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> fragments: anInteractionFragment [
 	"The ordered set of fragments in the Interaction."
-	self fragments
-		removeAll;
-		addAll: anInteractionFragment
+	self fragments replaceAllWith: anInteractionFragment
 ]
 
 { #category : 'operations - Classifier' }
@@ -204,29 +192,14 @@ OPUMLInteraction >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLInteraction >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLInteraction >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLInteraction >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLInteraction >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLInteraction >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -319,39 +292,50 @@ OPUMLInteraction >> isReentrant: aBoolean [
 { #category : 'accessing' }
 OPUMLInteraction >> lifelines [
 	"Specifies the participants in this Interaction."
-	^ lifelines ifNil: [ lifelines := OPUMLToManyLinks on: self identity opposite: #interaction: ]
+	^ lifelines ifNil: [ lifelines := (OPUMLToManyLinks on: self identity opposite: #interaction:) slotSelector: #lifelines; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> lifelines: aLifeline [
 	"Specifies the participants in this Interaction."
-	self lifelines
-		removeAll;
-		addAll: aLifeline
+	self lifelines replaceAllWith: aLifeline
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLInteraction >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLInteraction >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self formalGates do: [ :each | collectedElements addIfNotPresent: each ].
+	self fragments do: [ :each | collectedElements addIfNotPresent: each ].
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self lifelines do: [ :each | collectedElements addIfNotPresent: each ].
+	self messages do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> messages [
 	"The Messages contained in this Interaction."
-	^ messages ifNil: [ messages := OPUMLToManyLinks on: self identity opposite: #interaction: ]
+	^ messages ifNil: [ messages := (OPUMLToManyLinks on: self identity opposite: #interaction:) slotSelector: #messages; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteraction >> messages: aMessage [
 	"The Messages contained in this Interaction."
-	self messages
-		removeAll;
-		addAll: aMessage
+	self messages replaceAllWith: aMessage
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -377,11 +361,6 @@ OPUMLInteraction >> nameExpression: aStringExpression [
 { #category : 'accessing - NamedElement' }
 OPUMLInteraction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLInteraction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
 ]
 
 { #category : 'accessing - Class' }
@@ -424,14 +403,62 @@ OPUMLInteraction >> ownedConnectors: aConnector [
 	(sharedGeneralizations at: #StructuredClassifier) ownedConnectors: aConnector
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLInteraction >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLInteraction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self actions do: [ :each | collectedElements addIfNotPresent: each ].
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self formalGates do: [ :each | collectedElements addIfNotPresent: each ].
+	self fragments do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self lifelines do: [ :each | collectedElements addIfNotPresent: each ].
+	self messages do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLInteraction >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLInteraction >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self formalGates do: [ :each | collectedElements addIfNotPresent: each ].
+	self fragments do: [ :each | collectedElements addIfNotPresent: each ].
+	self lifelines do: [ :each | collectedElements addIfNotPresent: each ].
+	self messages do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Class' }
@@ -467,11 +494,6 @@ OPUMLInteraction >> ownedParameters: aParameter [
 { #category : 'accessing - EncapsulatedClassifier' }
 OPUMLInteraction >> ownedPorts [
 	^ (sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts
-]
-
-{ #category : 'accessing - EncapsulatedClassifier' }
-OPUMLInteraction >> ownedPorts: aPort [
-	(sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts: aPort
 ]
 
 { #category : 'accessing - Class' }
@@ -554,11 +576,6 @@ OPUMLInteraction >> parts [
 	^ (sharedGeneralizations at: #StructuredClassifier) parts
 ]
 
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLInteraction >> parts: aProperty [
-	(sharedGeneralizations at: #StructuredClassifier) parts: aProperty
-]
-
 { #category : 'accessing - Behavior' }
 OPUMLInteraction >> postconditions [
 	^ (sharedGeneralizations at: #Behavior) postconditions
@@ -594,11 +611,6 @@ OPUMLInteraction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInteraction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Behavior' }
 OPUMLInteraction >> redefinedBehaviors [
 	^ (sharedGeneralizations at: #Behavior) redefinedBehaviors
@@ -621,22 +633,16 @@ OPUMLInteraction >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLInteraction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLInteraction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLInteraction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLInteraction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self context ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - Classifier' }
@@ -651,12 +657,9 @@ OPUMLInteraction >> representation: aCollaborationUse [
 
 { #category : 'accessing - StructuredClassifier' }
 OPUMLInteraction >> roles [
-	^ (sharedGeneralizations at: #StructuredClassifier) roles
-]
-
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLInteraction >> roles: aConnectableElement [
-	(sharedGeneralizations at: #StructuredClassifier) roles: aConnectableElement
+	"The roles that instances may play in this StructuredClassifier."
+	self == self identity ifFalse: [ ^ self identity roles ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - Behavior' }
@@ -667,6 +670,16 @@ OPUMLInteraction >> specification [
 { #category : 'accessing - Behavior' }
 OPUMLInteraction >> specification: aBehavioralFeature [
 	(sharedGeneralizations at: #Behavior) specification: aBehavioralFeature
+]
+
+{ #category : 'subsetting' }
+OPUMLInteraction >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #postconditions #preconditions ) ].
+	aSlotSelector == #redefinedClassifiers ifTrue: [ ^ #( #redefinedBehaviors ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -682,11 +695,6 @@ OPUMLInteraction >> substitutions: aSubstitution [
 { #category : 'accessing - Class' }
 OPUMLInteraction >> superClasses [
 	^ (sharedGeneralizations at: #Class) superClasses
-]
-
-{ #category : 'accessing - Class' }
-OPUMLInteraction >> superClasses: aClass [
-	(sharedGeneralizations at: #Class) superClasses: aClass
 ]
 
 { #category : 'accessing - TemplateableElement' }

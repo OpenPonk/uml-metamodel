@@ -48,15 +48,26 @@ OPUMLLinkEndData >> initializeSharedGeneralizations [
 ]
 
 { #category : 'accessing' }
+OPUMLLinkEndData >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self qualifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
+]
+
+{ #category : 'accessing' }
 OPUMLLinkEndData >> qualifiers [
 	"A set of QualifierValues used to provide values for the qualifiers of the end."
-	^ qualifiers ifNil: [ qualifiers := OrderedCollection new ]
+	^ qualifiers ifNil: [ qualifiers := (OPUMLToManyLinks on: self identity) slotSelector: #qualifiers; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLLinkEndData >> qualifiers: aQualifierValue [
 	"A set of QualifierValues used to provide values for the qualifiers of the end."
-	qualifiers := aQualifierValue
+	self qualifiers replaceAllWith: aQualifierValue
 ]
 
 { #category : 'evaluating' }

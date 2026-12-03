@@ -51,22 +51,14 @@ OPUMLBehavioralFeature >> elementImports: anElementImport [
 
 { #category : 'accessing - Feature' }
 OPUMLBehavioralFeature >> featuringClassifier [
-	^ (sharedGeneralizations at: #Feature) featuringClassifier
-]
-
-{ #category : 'accessing - Feature' }
-OPUMLBehavioralFeature >> featuringClassifier: aClassifier [
-	(sharedGeneralizations at: #Feature) featuringClassifier: aClassifier
+	"The Classifiers that have this Feature as a feature."
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	^ nil
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLBehavioralFeature >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLBehavioralFeature >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
 ]
 
 { #category : 'initialization' }
@@ -144,12 +136,15 @@ OPUMLBehavioralFeature >> isStatic: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLBehavioralFeature >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLBehavioralFeature >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
@@ -161,9 +156,7 @@ OPUMLBehavioralFeature >> methods [
 { #category : 'accessing' }
 OPUMLBehavioralFeature >> methods: aBehavior [
 	"A Behavior that implements the BehavioralFeature. There may be at most one Behavior for a particular pairing of a Classifier (as owner of the Behavior) and a BehavioralFeature (as specification of the Behavior)."
-	self methods
-		removeAll;
-		addAll: aBehavior
+	self methods replaceAllWith: aBehavior
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -191,11 +184,6 @@ OPUMLBehavioralFeature >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLBehavioralFeature >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations - stubs' }
 OPUMLBehavioralFeature >> outputParametersStub [
 	"The ownedParameters with direction out, inout, or return."
@@ -206,38 +194,56 @@ OPUMLBehavioralFeature >> outputParametersStub [
 
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLBehavioralFeature >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLBehavioralFeature >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLBehavioralFeature >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLBehavioralFeature >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
 OPUMLBehavioralFeature >> ownedParameterSets [
 	"The ParameterSets owned by this BehavioralFeature."
-	^ ownedParameterSets ifNil: [ ownedParameterSets := OrderedCollection new ]
+	^ ownedParameterSets ifNil: [ ownedParameterSets := (OPUMLToManyLinks on: self identity) slotSelector: #ownedParameterSets; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavioralFeature >> ownedParameterSets: aParameterSet [
 	"The ParameterSets owned by this BehavioralFeature."
-	ownedParameterSets := aParameterSet
+	self ownedParameterSets replaceAllWith: aParameterSet
 ]
 
 { #category : 'accessing' }
 OPUMLBehavioralFeature >> ownedParameters [
 	"The ordered set of formal Parameters of this BehavioralFeature."
-	^ ownedParameters ifNil: [ ownedParameters := OrderedCollection new ]
+	^ ownedParameters ifNil: [ ownedParameters := (OPUMLToManyLinks on: self identity) slotSelector: #ownedParameters; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavioralFeature >> ownedParameters: aParameter [
 	"The ordered set of formal Parameters of this BehavioralFeature."
-	ownedParameters := aParameter
+	self ownedParameters replaceAllWith: aParameter
 ]
 
 { #category : 'accessing - Namespace' }
@@ -265,11 +271,6 @@ OPUMLBehavioralFeature >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLBehavioralFeature >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLBehavioralFeature >> raisedExceptions [
 	"The Types representing exceptions that may be raised during an invocation of this BehavioralFeature."
@@ -284,22 +285,16 @@ OPUMLBehavioralFeature >> raisedExceptions: aType [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLBehavioralFeature >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLBehavioralFeature >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ #(  )
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLBehavioralFeature >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLBehavioralFeature >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

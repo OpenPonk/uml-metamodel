@@ -9,6 +9,16 @@ Class {
 	#tag : 'StateMachines'
 }
 
+{ #category : 'private - Vertex' }
+OPUMLFinalState >> basicIncomings [
+	^ (sharedGeneralizations at: #Vertex) basicIncomings
+]
+
+{ #category : 'private - Vertex' }
+OPUMLFinalState >> basicOutgoings [
+	^ (sharedGeneralizations at: #Vertex) basicOutgoings
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLFinalState >> clientDependencies [
 	^ (sharedGeneralizations at: #NamedElement) clientDependencies
@@ -104,19 +114,9 @@ OPUMLFinalState >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLFinalState >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Vertex' }
 OPUMLFinalState >> incomings [
 	^ (sharedGeneralizations at: #Vertex) incomings
-]
-
-{ #category : 'accessing - Vertex' }
-OPUMLFinalState >> incomings: aTransition [
-	(sharedGeneralizations at: #Vertex) incomings: aTransition
 ]
 
 { #category : 'initialization' }
@@ -141,11 +141,6 @@ OPUMLFinalState >> isComposite [
 	^ (sharedGeneralizations at: #State) isComposite
 ]
 
-{ #category : 'accessing - State' }
-OPUMLFinalState >> isComposite: aBoolean [
-	(sharedGeneralizations at: #State) isComposite: aBoolean
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLFinalState >> isLeaf [
 	^ (sharedGeneralizations at: #RedefinableElement) isLeaf
@@ -162,18 +157,8 @@ OPUMLFinalState >> isOrthogonal [
 ]
 
 { #category : 'accessing - State' }
-OPUMLFinalState >> isOrthogonal: aBoolean [
-	(sharedGeneralizations at: #State) isOrthogonal: aBoolean
-]
-
-{ #category : 'accessing - State' }
 OPUMLFinalState >> isSimple [
 	^ (sharedGeneralizations at: #State) isSimple
-]
-
-{ #category : 'accessing - State' }
-OPUMLFinalState >> isSimple: aBoolean [
-	(sharedGeneralizations at: #State) isSimple: aBoolean
 ]
 
 { #category : 'accessing - State' }
@@ -181,19 +166,18 @@ OPUMLFinalState >> isSubmachineState [
 	^ (sharedGeneralizations at: #State) isSubmachineState
 ]
 
-{ #category : 'accessing - State' }
-OPUMLFinalState >> isSubmachineState: aBoolean [
-	(sharedGeneralizations at: #State) isSubmachineState: aBoolean
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLFinalState >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLFinalState >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self connections do: [ :each | collectedElements addIfNotPresent: each ].
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -221,29 +205,43 @@ OPUMLFinalState >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLFinalState >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Vertex' }
 OPUMLFinalState >> outgoings [
 	^ (sharedGeneralizations at: #Vertex) outgoings
 ]
 
-{ #category : 'accessing - Vertex' }
-OPUMLFinalState >> outgoings: aTransition [
-	(sharedGeneralizations at: #Vertex) outgoings: aTransition
+{ #category : 'accessing' }
+OPUMLFinalState >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self connections do: [ :each | collectedElements addIfNotPresent: each ].
+	self deferrableTriggers do: [ :each | collectedElements addIfNotPresent: each ].
+	self doActivity ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self entry ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self exit ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLFinalState >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLFinalState >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self connections do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -271,19 +269,11 @@ OPUMLFinalState >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLFinalState >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLFinalState >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLFinalState >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedState ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - State' }
@@ -301,19 +291,11 @@ OPUMLFinalState >> redefinitionContext [
 	^ (sharedGeneralizations at: #State) redefinitionContext
 ]
 
-{ #category : 'accessing - State' }
-OPUMLFinalState >> redefinitionContext: aClassifier [
-	(sharedGeneralizations at: #State) redefinitionContext: aClassifier
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLFinalState >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLFinalState >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self redefinitionContext ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - State' }
@@ -344,6 +326,12 @@ OPUMLFinalState >> submachine [
 { #category : 'accessing - State' }
 OPUMLFinalState >> submachine: aStateMachine [
 	(sharedGeneralizations at: #State) submachine: aStateMachine
+]
+
+{ #category : 'subsetting' }
+OPUMLFinalState >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #stateInvariant: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

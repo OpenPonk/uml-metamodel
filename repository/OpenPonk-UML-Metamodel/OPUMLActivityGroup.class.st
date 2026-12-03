@@ -5,11 +5,7 @@ Class {
 	#name : 'OPUMLActivityGroup',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'superGroup',
-		'containedEdges',
-		'containedNodes',
-		'inActivity',
-		'subgroups'
+		'inActivity'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Activities',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -29,29 +25,15 @@ OPUMLActivityGroup >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLActivityGroup >> containedEdges [
 	"ActivityEdges immediately contained in the ActivityGroup."
-	^ containedEdges ifNil: [ containedEdges := OPUMLManyToManyLinks on: self identity opposite: #inGroups ]
-]
-
-{ #category : 'accessing' }
-OPUMLActivityGroup >> containedEdges: anActivityEdge [
-	"ActivityEdges immediately contained in the ActivityGroup."
-	self containedEdges
-		removeAll;
-		addAll: anActivityEdge
+	self == self identity ifFalse: [ ^ self identity containedEdges ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLActivityGroup >> containedNodes [
 	"ActivityNodes immediately contained in the ActivityGroup."
-	^ containedNodes ifNil: [ containedNodes := OPUMLManyToManyLinks on: self identity opposite: #inGroups ]
-]
-
-{ #category : 'accessing' }
-OPUMLActivityGroup >> containedNodes: anActivityNode [
-	"ActivityNodes immediately contained in the ActivityGroup."
-	self containedNodes
-		removeAll;
-		addAll: anActivityNode
+	self == self identity ifFalse: [ ^ self identity containedNodes ].
+	^ #(  )
 ]
 
 { #category : 'operations - stubs' }
@@ -75,11 +57,12 @@ OPUMLActivityGroup >> inActivity [
 { #category : 'accessing' }
 OPUMLActivityGroup >> inActivity: anActivity [
 	"The Activity containing the ActivityGroup, if it is directly owned by an Activity."
-	inActivity := OPUMLToOneLink
-		on: self identity
-		update: #groups
-		from: inActivity
-		to: anActivity
+	| anOldInActivity |
+	anOldInActivity := inActivity.
+	inActivity := anActivity.
+	(OPUMLToOneLink on: self identity slot: #inActivity:)
+		oppositeToMany: #groups;
+		updateFrom: anOldInActivity to: inActivity
 ]
 
 { #category : 'initialization' }
@@ -120,9 +103,15 @@ OPUMLActivityGroup >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityGroup >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLActivityGroup >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -130,39 +119,18 @@ OPUMLActivityGroup >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityGroup >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLActivityGroup >> subgroups [
 	"Other ActivityGroups immediately contained in this ActivityGroup."
-	^ subgroups ifNil: [ subgroups := OPUMLToManyLinks on: self identity opposite: #superGroup: ]
-]
-
-{ #category : 'accessing' }
-OPUMLActivityGroup >> subgroups: anActivityGroup [
-	"Other ActivityGroups immediately contained in this ActivityGroup."
-	self subgroups
-		removeAll;
-		addAll: anActivityGroup
+	self == self identity ifFalse: [ ^ self identity subgroups ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLActivityGroup >> superGroup [
 	"The ActivityGroup immediately containing this ActivityGroup, if it is directly owned by another ActivityGroup."
-	^ superGroup
-]
-
-{ #category : 'accessing' }
-OPUMLActivityGroup >> superGroup: anActivityGroup [
-	"The ActivityGroup immediately containing this ActivityGroup, if it is directly owned by another ActivityGroup."
-	superGroup := OPUMLToOneLink
-		on: self identity
-		update: #subgroups
-		from: superGroup
-		to: anActivityGroup
+	self == self identity ifFalse: [ ^ self identity superGroup ].
+	^ nil
 ]
 
 { #category : 'accessing - NamedElement' }

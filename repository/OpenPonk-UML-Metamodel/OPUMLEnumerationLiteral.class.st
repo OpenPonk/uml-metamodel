@@ -5,7 +5,6 @@ Class {
 	#name : 'OPUMLEnumerationLiteral',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'classifier',
 		'enumeration'
 	],
 	#category : 'OpenPonk-UML-Metamodel-SimpleClassifiers',
@@ -16,13 +15,8 @@ Class {
 { #category : 'accessing' }
 OPUMLEnumerationLiteral >> classifier [
 	"The classifier of this EnumerationLiteral derived to be equal to its Enumeration."
-	^ classifier
-]
 
-{ #category : 'accessing' }
-OPUMLEnumerationLiteral >> classifier: anEnumeration [
-	"The classifier of this EnumerationLiteral derived to be equal to its Enumeration."
-	classifier := anEnumeration
+	^ self enumeration
 ]
 
 { #category : 'operations - stubs' }
@@ -61,11 +55,6 @@ OPUMLEnumerationLiteral >> deployedElements [
 ]
 
 { #category : 'accessing - DeploymentTarget' }
-OPUMLEnumerationLiteral >> deployedElements: aPackageableElement [
-	(sharedGeneralizations at: #DeploymentTarget) deployedElements: aPackageableElement
-]
-
-{ #category : 'accessing - DeploymentTarget' }
 OPUMLEnumerationLiteral >> deployments [
 	^ (sharedGeneralizations at: #DeploymentTarget) deployments
 ]
@@ -84,11 +73,12 @@ OPUMLEnumerationLiteral >> enumeration [
 { #category : 'accessing' }
 OPUMLEnumerationLiteral >> enumeration: anEnumeration [
 	"The Enumeration that this EnumerationLiteral is a member of."
-	enumeration := OPUMLToOneLink
-		on: self identity
-		update: #ownedLiterals
-		from: enumeration
-		to: anEnumeration
+	| anOldEnumeration |
+	anOldEnumeration := enumeration.
+	enumeration := anEnumeration.
+	(OPUMLToOneLink on: self identity slot: #enumeration:)
+		oppositeToMany: #ownedLiterals;
+		updateFrom: anOldEnumeration to: enumeration
 ]
 
 { #category : 'initialization' }
@@ -134,9 +124,18 @@ OPUMLEnumerationLiteral >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLEnumerationLiteral >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLEnumerationLiteral >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self deployments do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self slots do: [ :each | collectedElements addIfNotPresent: each ].
+	self specification ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -152,11 +151,6 @@ OPUMLEnumerationLiteral >> owningTemplateParameter: aTemplateParameter [
 { #category : 'accessing - NamedElement' }
 OPUMLEnumerationLiteral >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLEnumerationLiteral >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - InstanceSpecification' }
@@ -177,6 +171,12 @@ OPUMLEnumerationLiteral >> specification [
 { #category : 'accessing - InstanceSpecification' }
 OPUMLEnumerationLiteral >> specification: aValueSpecification [
 	(sharedGeneralizations at: #InstanceSpecification) specification: aValueSpecification
+]
+
+{ #category : 'subsetting' }
+OPUMLEnumerationLiteral >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

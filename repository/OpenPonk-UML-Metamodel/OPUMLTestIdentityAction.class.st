@@ -39,11 +39,6 @@ OPUMLTestIdentityAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLTestIdentityAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing' }
 OPUMLTestIdentityAction >> first [
 	"The InputPin on which the first input object is placed."
@@ -53,7 +48,12 @@ OPUMLTestIdentityAction >> first [
 { #category : 'accessing' }
 OPUMLTestIdentityAction >> first: anInputPin [
 	"The InputPin on which the first input object is placed."
-	first := anInputPin
+	| anOldFirst |
+	anOldFirst := first.
+	first := anInputPin.
+	(OPUMLToOneLink on: self identity slot: #first:)
+		beComposite;
+		updateFrom: anOldFirst to: first
 ]
 
 { #category : 'accessing - ExecutableNode' }
@@ -68,12 +68,14 @@ OPUMLTestIdentityAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLTestIdentityAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLTestIdentityAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -135,12 +137,13 @@ OPUMLTestIdentityAction >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLTestIdentityAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLTestIdentityAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	collectedElements := OrderedCollection new.
+	self first ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self second ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -208,11 +211,6 @@ OPUMLTestIdentityAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTestIdentityAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ActivityNode' }
 OPUMLTestIdentityAction >> outgoings [
 	^ (sharedGeneralizations at: #ActivityNode) outgoings
@@ -225,12 +223,26 @@ OPUMLTestIdentityAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLTestIdentityAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ self result ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLTestIdentityAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLTestIdentityAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self first ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self result ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self second ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -238,19 +250,11 @@ OPUMLTestIdentityAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTestIdentityAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLTestIdentityAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLTestIdentityAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -265,12 +269,9 @@ OPUMLTestIdentityAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLTestIdentityAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLTestIdentityAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -282,7 +283,12 @@ OPUMLTestIdentityAction >> result [
 { #category : 'accessing' }
 OPUMLTestIdentityAction >> result: anOutputPin [
 	"The OutputPin whose Boolean value indicates whether the two input objects are identical."
-	result := anOutputPin
+	| anOldResult |
+	anOldResult := result.
+	result := anOutputPin.
+	(OPUMLToOneLink on: self identity slot: #result:)
+		beComposite;
+		updateFrom: anOldResult to: result
 ]
 
 { #category : 'accessing' }
@@ -294,7 +300,12 @@ OPUMLTestIdentityAction >> second [
 { #category : 'accessing' }
 OPUMLTestIdentityAction >> second: anInputPin [
 	"The OutputPin on which the second input object is placed."
-	second := anInputPin
+	| anOldSecond |
+	anOldSecond := second.
+	second := anInputPin.
+	(OPUMLToOneLink on: self identity slot: #second:)
+		beComposite;
+		updateFrom: anOldSecond to: second
 ]
 
 { #category : 'accessing - NamedElement' }

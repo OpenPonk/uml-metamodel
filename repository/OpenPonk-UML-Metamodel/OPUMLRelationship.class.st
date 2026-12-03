@@ -4,9 +4,6 @@ Relationship is an abstract concept that specifies some kind of relationship bet
 Class {
 	#name : 'OPUMLRelationship',
 	#superclass : 'OPUMLElement',
-	#instVars : [
-		'relatedElements'
-	],
 	#category : 'OpenPonk-UML-Metamodel-CommonStructure',
 	#package : 'OpenPonk-UML-Metamodel',
 	#tag : 'CommonStructure'
@@ -26,11 +23,6 @@ OPUMLRelationship >> initializeSharedGeneralizations [
 { #category : 'accessing' }
 OPUMLRelationship >> relatedElements [
 	"Specifies the elements related by the Relationship."
-	^ relatedElements ifNil: [ relatedElements := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLRelationship >> relatedElements: anElement [
-	"Specifies the elements related by the Relationship."
-	relatedElements := anElement
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	^ #(  )
 ]

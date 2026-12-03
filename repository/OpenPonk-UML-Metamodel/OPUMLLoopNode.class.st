@@ -5,15 +5,13 @@ Class {
 	#name : 'OPUMLLoopNode',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'results',
+		'bodyOutputs',
+		'bodyParts',
 		'decider',
-		'tests',
 		'isTestedFirst',
 		'loopVariables',
-		'bodyParts',
-		'bodyOutputs',
-		'loopVariableInputs',
-		'setupParts'
+		'setupParts',
+		'tests'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Actions',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -76,32 +74,21 @@ OPUMLLoopNode >> clientDependencies: aDependency [
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLLoopNode >> containedEdges [
-	^ (sharedGeneralizations at: #ActivityGroup) containedEdges
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLLoopNode >> containedEdges: anActivityEdge [
-	(sharedGeneralizations at: #ActivityGroup) containedEdges: anActivityEdge
+	"ActivityEdges immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedEdges ].
+	^ self edges asArray
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLLoopNode >> containedNodes [
-	^ (sharedGeneralizations at: #ActivityGroup) containedNodes
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLLoopNode >> containedNodes: anActivityNode [
-	(sharedGeneralizations at: #ActivityGroup) containedNodes: anActivityNode
+	"ActivityNodes immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedNodes ].
+	^ self nodes asArray
 ]
 
 { #category : 'accessing - Action' }
 OPUMLLoopNode >> context [
 	^ (sharedGeneralizations at: #Action) context
-]
-
-{ #category : 'accessing - Action' }
-OPUMLLoopNode >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
 ]
 
 { #category : 'accessing' }
@@ -151,11 +138,6 @@ OPUMLLoopNode >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLLoopNode >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - ActivityGroup' }
 OPUMLLoopNode >> inActivity [
 	^ (sharedGeneralizations at: #ActivityGroup) inActivity
@@ -168,12 +150,14 @@ OPUMLLoopNode >> inActivity: anActivity [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLLoopNode >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLLoopNode >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -238,12 +222,9 @@ OPUMLLoopNode >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLLoopNode >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLLoopNode >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ self loopVariableInputs asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -301,35 +282,37 @@ OPUMLLoopNode >> localPreconditions: aConstraint [
 { #category : 'accessing' }
 OPUMLLoopNode >> loopVariableInputs [
 	"A list of InputPins whose values are moved into the loopVariable Pins before the first iteration of the loop."
-	^ loopVariableInputs ifNil: [ loopVariableInputs := OrderedCollection new ]
+	^ self structuredNodeInputs
 ]
 
 { #category : 'accessing' }
 OPUMLLoopNode >> loopVariableInputs: anInputPin [
 	"A list of InputPins whose values are moved into the loopVariable Pins before the first iteration of the loop."
-	loopVariableInputs := anInputPin
+	self structuredNodeInputs: anInputPin
 ]
 
 { #category : 'accessing' }
 OPUMLLoopNode >> loopVariables [
 	"A list of OutputPins that hold the values of the loop variables during an execution of the loop. When the test fails, the values are moved to the result OutputPins of the loop."
-	^ loopVariables ifNil: [ loopVariables := OrderedCollection new ]
+	^ loopVariables ifNil: [ loopVariables := (OPUMLToManyLinks on: self identity) slotSelector: #loopVariables; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLLoopNode >> loopVariables: anOutputPin [
 	"A list of OutputPins that hold the values of the loop variables during an execution of the loop. When the test fails, the values are moved to the result OutputPins of the loop."
-	loopVariables := anOutputPin
+	self loopVariables replaceAllWith: anOutputPin
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLLoopNode >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLLoopNode >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - StructuredActivityNode' }
@@ -367,11 +350,6 @@ OPUMLLoopNode >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLLoopNode >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - StructuredActivityNode' }
 OPUMLLoopNode >> nodes [
 	^ (sharedGeneralizations at: #StructuredActivityNode) nodes
@@ -394,22 +372,43 @@ OPUMLLoopNode >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLLoopNode >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ self results asArray
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLLoopNode >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLLoopNode >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self edges do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self loopVariableInputs do: [ :each | collectedElements addIfNotPresent: each ].
+	self loopVariables do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nodes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self results do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLLoopNode >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLLoopNode >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -437,19 +436,11 @@ OPUMLLoopNode >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLLoopNode >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLLoopNode >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLLoopNode >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -464,24 +455,21 @@ OPUMLLoopNode >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLLoopNode >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLLoopNode >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLLoopNode >> results [
 	"A list of OutputPins that receive the loopVariable values after the last iteration of the loop and constitute the output of the LoopNode."
-	^ results ifNil: [ results := OrderedCollection new ]
+	^ self structuredNodeOutputs
 ]
 
 { #category : 'accessing' }
 OPUMLLoopNode >> results: anOutputPin [
 	"A list of OutputPins that receive the loopVariable values after the last iteration of the loop and constitute the output of the LoopNode."
-	results := anOutputPin
+	self structuredNodeOutputs: anOutputPin
 ]
 
 { #category : 'accessing' }
@@ -528,22 +516,16 @@ OPUMLLoopNode >> structuredNodeOutputs: anOutputPin [
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLLoopNode >> subgroups [
-	^ (sharedGeneralizations at: #ActivityGroup) subgroups
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLLoopNode >> subgroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) subgroups: anActivityGroup
+	"Other ActivityGroups immediately contained in this ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity subgroups ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLLoopNode >> superGroup [
-	^ (sharedGeneralizations at: #ActivityGroup) superGroup
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLLoopNode >> superGroup: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) superGroup: anActivityGroup
+	"The ActivityGroup immediately containing this ActivityGroup, if it is directly owned by another ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity superGroup ].
+	^ nil
 ]
 
 { #category : 'accessing' }

@@ -115,9 +115,15 @@ OPUMLLiteralInteger >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLLiteralInteger >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLLiteralInteger >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -135,11 +141,6 @@ OPUMLLiteralInteger >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLLiteralInteger >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'operations - ValueSpecification' }
 OPUMLLiteralInteger >> realValue [
 	^ (sharedGeneralizations at: #ValueSpecification) realValue
@@ -148,6 +149,12 @@ OPUMLLiteralInteger >> realValue [
 { #category : 'operations - ValueSpecification' }
 OPUMLLiteralInteger >> stringValue [
 	^ (sharedGeneralizations at: #ValueSpecification) stringValue
+]
+
+{ #category : 'subsetting' }
+OPUMLLiteralInteger >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

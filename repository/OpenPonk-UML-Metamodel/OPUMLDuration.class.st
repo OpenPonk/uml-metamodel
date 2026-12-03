@@ -37,7 +37,12 @@ OPUMLDuration >> expr [
 { #category : 'accessing' }
 OPUMLDuration >> expr: aValueSpecification [
 	"A ValueSpecification that evaluates to the value of the Duration."
-	expr := aValueSpecification
+	| anOldExpr |
+	anOldExpr := expr.
+	expr := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #expr:)
+		beComposite;
+		updateFrom: anOldExpr to: expr
 ]
 
 { #category : 'initialization' }
@@ -97,11 +102,6 @@ OPUMLDuration >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDuration >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLDuration >> observations [
 	"Refers to the Observations that are involved in the computation of the Duration value"
@@ -112,6 +112,18 @@ OPUMLDuration >> observations [
 OPUMLDuration >> observations: anObservation [
 	"Refers to the Observations that are involved in the computation of the Duration value"
 	observations := anObservation
+]
+
+{ #category : 'accessing' }
+OPUMLDuration >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self expr ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -129,11 +141,6 @@ OPUMLDuration >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDuration >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'operations - ValueSpecification' }
 OPUMLDuration >> realValue [
 	^ (sharedGeneralizations at: #ValueSpecification) realValue
@@ -142,6 +149,12 @@ OPUMLDuration >> realValue [
 { #category : 'operations - ValueSpecification' }
 OPUMLDuration >> stringValue [
 	^ (sharedGeneralizations at: #ValueSpecification) stringValue
+]
+
+{ #category : 'subsetting' }
+OPUMLDuration >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

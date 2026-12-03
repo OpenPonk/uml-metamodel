@@ -35,9 +35,7 @@ OPUMLLifeline >> coveredBies [
 { #category : 'accessing' }
 OPUMLLifeline >> coveredBies: anInteractionFragment [
 	"References the InteractionFragments in which this Lifeline takes part."
-	self coveredBies
-		removeAll;
-		addAll: anInteractionFragment
+	self coveredBies replaceAllWith: anInteractionFragment
 ]
 
 { #category : 'accessing' }
@@ -74,11 +72,12 @@ OPUMLLifeline >> interaction [
 { #category : 'accessing' }
 OPUMLLifeline >> interaction: anInteraction [
 	"References the Interaction enclosing this Lifeline."
-	interaction := OPUMLToOneLink
-		on: self identity
-		update: #lifelines
-		from: interaction
-		to: anInteraction
+	| anOldInteraction |
+	anOldInteraction := interaction.
+	interaction := anInteraction.
+	(OPUMLToOneLink on: self identity slot: #interaction:)
+		oppositeToMany: #lifelines;
+		updateFrom: anOldInteraction to: interaction
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -106,19 +105,21 @@ OPUMLLifeline >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLLifeline >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLLifeline >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self selector ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLLifeline >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLLifeline >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -142,7 +143,12 @@ OPUMLLifeline >> selector [
 { #category : 'accessing' }
 OPUMLLifeline >> selector: aValueSpecification [
 	"If the referenced ConnectableElement is multivalued, then this specifies the specific individual part within that set."
-	selector := aValueSpecification
+	| anOldSelector |
+	anOldSelector := selector.
+	selector := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #selector:)
+		beComposite;
+		updateFrom: anOldSelector to: selector
 ]
 
 { #category : 'accessing - NamedElement' }

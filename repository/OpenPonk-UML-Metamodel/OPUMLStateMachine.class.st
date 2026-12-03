@@ -5,9 +5,8 @@ Class {
 	#name : 'OPUMLStateMachine',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'regions',
 		'connectionPoints',
-		'extendedStateMachines',
+		'regions',
 		'submachineStates'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StateMachines',
@@ -84,12 +83,9 @@ endif  )"
 
 { #category : 'accessing - Classifier' }
 OPUMLStateMachine >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLStateMachine >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - BehavioredClassifier' }
@@ -125,25 +121,18 @@ OPUMLStateMachine >> collaborationUses: aCollaborationUse [
 { #category : 'accessing' }
 OPUMLStateMachine >> connectionPoints [
 	"The connection points defined for this StateMachine. They represent the interface of the StateMachine when used as part of submachine State"
-	^ connectionPoints ifNil: [ connectionPoints := OPUMLToManyLinks on: self identity opposite: #stateMachine: ]
+	^ connectionPoints ifNil: [ connectionPoints := (OPUMLToManyLinks on: self identity opposite: #stateMachine:) slotSelector: #connectionPoints; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLStateMachine >> connectionPoints: aPseudostate [
 	"The connection points defined for this StateMachine. They represent the interface of the StateMachine when used as part of submachine State"
-	self connectionPoints
-		removeAll;
-		addAll: aPseudostate
+	self connectionPoints replaceAllWith: aPseudostate
 ]
 
 { #category : 'accessing - Behavior' }
 OPUMLStateMachine >> context [
 	^ (sharedGeneralizations at: #Behavior) context
-]
-
-{ #category : 'accessing - Behavior' }
-OPUMLStateMachine >> context: aBehavioredClassifier [
-	(sharedGeneralizations at: #Behavior) context: aBehavioredClassifier
 ]
 
 { #category : 'accessing - Namespace' }
@@ -159,13 +148,13 @@ OPUMLStateMachine >> elementImports: anElementImport [
 { #category : 'accessing' }
 OPUMLStateMachine >> extendedStateMachines [
 	"The StateMachines of which this is an extension."
-	^ extendedStateMachines ifNil: [ extendedStateMachines := OrderedCollection new ]
+	^ self redefinedBehaviors
 ]
 
 { #category : 'accessing' }
 OPUMLStateMachine >> extendedStateMachines: aStateMachine [
 	"The StateMachines of which this is an extension."
-	extendedStateMachines := aStateMachine
+	self redefinedBehaviors: aStateMachine
 ]
 
 { #category : 'accessing - Class' }
@@ -173,19 +162,17 @@ OPUMLStateMachine >> extensions [
 	^ (sharedGeneralizations at: #Class) extensions
 ]
 
-{ #category : 'accessing - Class' }
-OPUMLStateMachine >> extensions: anExtension [
-	(sharedGeneralizations at: #Class) extensions: anExtension
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLStateMachine >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLStateMachine >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity features ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - Classifier' }
@@ -208,29 +195,14 @@ OPUMLStateMachine >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLStateMachine >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLStateMachine >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLStateMachine >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLStateMachine >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLStateMachine >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -347,12 +319,25 @@ OPUMLStateMachine >> isReentrant: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLStateMachine >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLStateMachine >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -378,11 +363,6 @@ OPUMLStateMachine >> nameExpression: aStringExpression [
 { #category : 'accessing - NamedElement' }
 OPUMLStateMachine >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLStateMachine >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
 ]
 
 { #category : 'accessing - Class' }
@@ -425,14 +405,56 @@ OPUMLStateMachine >> ownedConnectors: aConnector [
 	(sharedGeneralizations at: #StructuredClassifier) ownedConnectors: aConnector
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLStateMachine >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLStateMachine >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLStateMachine >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLStateMachine >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self connectionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self regions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Class' }
@@ -468,11 +490,6 @@ OPUMLStateMachine >> ownedParameters: aParameter [
 { #category : 'accessing - EncapsulatedClassifier' }
 OPUMLStateMachine >> ownedPorts [
 	^ (sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts
-]
-
-{ #category : 'accessing - EncapsulatedClassifier' }
-OPUMLStateMachine >> ownedPorts: aPort [
-	(sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts: aPort
 ]
 
 { #category : 'accessing - Class' }
@@ -555,11 +572,6 @@ OPUMLStateMachine >> parts [
 	^ (sharedGeneralizations at: #StructuredClassifier) parts
 ]
 
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLStateMachine >> parts: aProperty [
-	(sharedGeneralizations at: #StructuredClassifier) parts: aProperty
-]
-
 { #category : 'accessing - Behavior' }
 OPUMLStateMachine >> postconditions [
 	^ (sharedGeneralizations at: #Behavior) postconditions
@@ -595,11 +607,6 @@ OPUMLStateMachine >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLStateMachine >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Behavior' }
 OPUMLStateMachine >> redefinedBehaviors [
 	^ (sharedGeneralizations at: #Behavior) redefinedBehaviors
@@ -622,36 +629,28 @@ OPUMLStateMachine >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLStateMachine >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLStateMachine >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLStateMachine >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLStateMachine >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self context ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
 OPUMLStateMachine >> regions [
 	"The Regions owned directly by the StateMachine."
-	^ regions ifNil: [ regions := OPUMLToManyLinks on: self identity opposite: #stateMachine: ]
+	^ regions ifNil: [ regions := (OPUMLToManyLinks on: self identity opposite: #stateMachine:) slotSelector: #regions; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLStateMachine >> regions: aRegion [
 	"The Regions owned directly by the StateMachine."
-	self regions
-		removeAll;
-		addAll: aRegion
+	self regions replaceAllWith: aRegion
 ]
 
 { #category : 'accessing - Classifier' }
@@ -666,12 +665,9 @@ OPUMLStateMachine >> representation: aCollaborationUse [
 
 { #category : 'accessing - StructuredClassifier' }
 OPUMLStateMachine >> roles [
-	^ (sharedGeneralizations at: #StructuredClassifier) roles
-]
-
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLStateMachine >> roles: aConnectableElement [
-	(sharedGeneralizations at: #StructuredClassifier) roles: aConnectableElement
+	"The roles that instances may play in this StructuredClassifier."
+	self == self identity ifFalse: [ ^ self identity roles ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - Behavior' }
@@ -693,9 +689,17 @@ OPUMLStateMachine >> submachineStates [
 { #category : 'accessing' }
 OPUMLStateMachine >> submachineStates: aState [
 	"References the submachine(s) in case of a submachine State. Multiple machines are referenced in case of a concurrent State."
-	self submachineStates
-		removeAll;
-		addAll: aState
+	self submachineStates replaceAllWith: aState
+]
+
+{ #category : 'subsetting' }
+OPUMLStateMachine >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #postconditions #preconditions ) ].
+	aSlotSelector == #redefinedClassifiers ifTrue: [ ^ #( #redefinedBehaviors ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -711,11 +715,6 @@ OPUMLStateMachine >> substitutions: aSubstitution [
 { #category : 'accessing - Class' }
 OPUMLStateMachine >> superClasses [
 	^ (sharedGeneralizations at: #Class) superClasses
-]
-
-{ #category : 'accessing - Class' }
-OPUMLStateMachine >> superClasses: aClass [
-	(sharedGeneralizations at: #Class) superClasses: aClass
 ]
 
 { #category : 'accessing - TemplateableElement' }

@@ -38,27 +38,25 @@ OPUMLDeployment >> clients: aNamedElement [
 { #category : 'accessing' }
 OPUMLDeployment >> configurations [
 	"The specification of properties that parameterize the deployment and execution of one or more Artifacts."
-	^ configurations ifNil: [ configurations := OPUMLToManyLinks on: self identity opposite: #deployment: ]
+	^ configurations ifNil: [ configurations := (OPUMLToManyLinks on: self identity opposite: #deployment:) slotSelector: #configurations; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLDeployment >> configurations: aDeploymentSpecification [
 	"The specification of properties that parameterize the deployment and execution of one or more Artifacts."
-	self configurations
-		removeAll;
-		addAll: aDeploymentSpecification
+	self configurations replaceAllWith: aDeploymentSpecification
 ]
 
 { #category : 'accessing' }
 OPUMLDeployment >> deployedArtifacts [
 	"The Artifacts that are deployed onto a Node. This association specializes the supplier association."
-	^ deployedArtifacts ifNil: [ deployedArtifacts := OrderedCollection new ]
+	^ deployedArtifacts ifNil: [ deployedArtifacts := (OPUMLToManyLinks on: self identity) supersetSelectors: #( #suppliers ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLDeployment >> deployedArtifacts: aDeployedArtifact [
 	"The Artifacts that are deployed onto a Node. This association specializes the supplier association."
-	deployedArtifacts := aDeployedArtifact
+	self deployedArtifacts replaceAllWith: aDeployedArtifact
 ]
 
 { #category : 'initialization' }
@@ -88,11 +86,13 @@ OPUMLDeployment >> location [
 { #category : 'accessing' }
 OPUMLDeployment >> location: aDeploymentTarget [
 	"The DeployedTarget which is the target of a Deployment."
-	location := OPUMLToOneLink
-		on: self identity
-		update: #deployments
-		from: location
-		to: aDeploymentTarget
+	| anOldLocation |
+	anOldLocation := location.
+	location := aDeploymentTarget.
+	(OPUMLToOneLink on: self identity slot: #location:)
+		oppositeToMany: #deployments;
+		supersetSelectors: #( #clients );
+		updateFrom: anOldLocation to: location
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -120,9 +120,16 @@ OPUMLDeployment >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDeployment >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLDeployment >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self configurations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -140,29 +147,30 @@ OPUMLDeployment >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDeployment >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Relationship' }
 OPUMLDeployment >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLDeployment >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self clients do: [ :each | collectedElements addIfNotPresent: each ].
+	self suppliers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLDeployment >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self clients asArray
 ]
 
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLDeployment >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+{ #category : 'subsetting' }
+OPUMLDeployment >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #clients ifTrue: [ ^ #( #location: ) ].
+	aSlotSelector == #suppliers ifTrue: [ ^ #( #deployedArtifacts ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Dependency' }
@@ -177,12 +185,9 @@ OPUMLDeployment >> suppliers: aNamedElement [
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLDeployment >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLDeployment >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self suppliers asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }

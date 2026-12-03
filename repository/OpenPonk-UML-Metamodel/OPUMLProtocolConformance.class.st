@@ -41,22 +41,20 @@ OPUMLProtocolConformance >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Relationship' }
 OPUMLProtocolConformance >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLProtocolConformance >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self generalMachine ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self specificMachine ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLProtocolConformance >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLProtocolConformance >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self specificMachine ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
@@ -68,19 +66,17 @@ OPUMLProtocolConformance >> specificMachine [
 { #category : 'accessing' }
 OPUMLProtocolConformance >> specificMachine: aProtocolStateMachine [
 	"Specifies the ProtocolStateMachine which conforms to the general ProtocolStateMachine."
-	specificMachine := OPUMLToOneLink
-		on: self identity
-		update: #conformances
-		from: specificMachine
-		to: aProtocolStateMachine
+	| anOldSpecificMachine |
+	anOldSpecificMachine := specificMachine.
+	specificMachine := aProtocolStateMachine.
+	(OPUMLToOneLink on: self identity slot: #specificMachine:)
+		oppositeToMany: #conformances;
+		updateFrom: anOldSpecificMachine to: specificMachine
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLProtocolConformance >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLProtocolConformance >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self generalMachine ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]

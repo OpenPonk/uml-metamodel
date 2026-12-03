@@ -5,8 +5,6 @@ Class {
 	#name : 'OPUMLRedefinableElement',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'redefinedElements',
-		'redefinitionContexts',
 		'isLeaf'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Classification',
@@ -95,9 +93,15 @@ OPUMLRedefinableElement >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRedefinableElement >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLRedefinableElement >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -105,33 +109,18 @@ OPUMLRedefinableElement >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRedefinableElement >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLRedefinableElement >> redefinedElements [
 	"The RedefinableElement that is being redefined by this element."
-	^ redefinedElements ifNil: [ redefinedElements := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLRedefinableElement >> redefinedElements: aRedefinableElement [
-	"The RedefinableElement that is being redefined by this element."
-	redefinedElements := aRedefinableElement
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLRedefinableElement >> redefinitionContexts [
 	"The contexts that this element may be redefined from."
-	^ redefinitionContexts ifNil: [ redefinitionContexts := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLRedefinableElement >> redefinitionContexts: aClassifier [
-	"The contexts that this element may be redefined from."
-	redefinitionContexts := aClassifier
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

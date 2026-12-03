@@ -14,6 +14,16 @@ Class {
 	#tag : 'StateMachines'
 }
 
+{ #category : 'private - Vertex' }
+OPUMLPseudostate >> basicIncomings [
+	^ (sharedGeneralizations at: #Vertex) basicIncomings
+]
+
+{ #category : 'private - Vertex' }
+OPUMLPseudostate >> basicOutgoings [
+	^ (sharedGeneralizations at: #Vertex) basicOutgoings
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLPseudostate >> clientDependencies [
 	^ (sharedGeneralizations at: #NamedElement) clientDependencies
@@ -37,11 +47,6 @@ OPUMLPseudostate >> container: aRegion [
 { #category : 'accessing - Vertex' }
 OPUMLPseudostate >> incomings [
 	^ (sharedGeneralizations at: #Vertex) incomings
-]
-
-{ #category : 'accessing - Vertex' }
-OPUMLPseudostate >> incomings: aTransition [
-	(sharedGeneralizations at: #Vertex) incomings: aTransition
 ]
 
 { #category : 'initialization' }
@@ -95,29 +100,25 @@ OPUMLPseudostate >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLPseudostate >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Vertex' }
 OPUMLPseudostate >> outgoings [
 	^ (sharedGeneralizations at: #Vertex) outgoings
 ]
 
-{ #category : 'accessing - Vertex' }
-OPUMLPseudostate >> outgoings: aTransition [
-	(sharedGeneralizations at: #Vertex) outgoings: aTransition
+{ #category : 'accessing' }
+OPUMLPseudostate >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLPseudostate >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLPseudostate >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -129,11 +130,12 @@ OPUMLPseudostate >> state [
 { #category : 'accessing' }
 OPUMLPseudostate >> state: aState [
 	"The State that owns this Pseudostate and in which it appears."
-	state := OPUMLToOneLink
-		on: self identity
-		update: #connectionPoints
-		from: state
-		to: aState
+	| anOldState |
+	anOldState := state.
+	state := aState.
+	(OPUMLToOneLink on: self identity slot: #state:)
+		oppositeToMany: #connectionPoints;
+		updateFrom: anOldState to: state
 ]
 
 { #category : 'accessing' }
@@ -145,11 +147,12 @@ OPUMLPseudostate >> stateMachine [
 { #category : 'accessing' }
 OPUMLPseudostate >> stateMachine: aStateMachine [
 	"The StateMachine in which this Pseudostate is defined. This only applies to Pseudostates of the kind entryPoint or exitPoint."
-	stateMachine := OPUMLToOneLink
-		on: self identity
-		update: #connectionPoints
-		from: stateMachine
-		to: aStateMachine
+	| anOldStateMachine |
+	anOldStateMachine := stateMachine.
+	stateMachine := aStateMachine.
+	(OPUMLToOneLink on: self identity slot: #stateMachine:)
+		oppositeToMany: #connectionPoints;
+		updateFrom: anOldStateMachine to: stateMachine
 ]
 
 { #category : 'accessing - NamedElement' }

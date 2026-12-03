@@ -34,9 +34,7 @@ OPUMLInteractionFragment >> covereds [
 { #category : 'accessing' }
 OPUMLInteractionFragment >> covereds: aLifeline [
 	"References the Lifelines that the InteractionFragment involves."
-	self covereds
-		removeAll;
-		addAll: aLifeline
+	self covereds replaceAllWith: aLifeline
 ]
 
 { #category : 'accessing' }
@@ -48,11 +46,12 @@ OPUMLInteractionFragment >> enclosingInteraction [
 { #category : 'accessing' }
 OPUMLInteractionFragment >> enclosingInteraction: anInteraction [
 	"The Interaction enclosing this InteractionFragment."
-	enclosingInteraction := OPUMLToOneLink
-		on: self identity
-		update: #fragments
-		from: enclosingInteraction
-		to: anInteraction
+	| anOldEnclosingInteraction |
+	anOldEnclosingInteraction := enclosingInteraction.
+	enclosingInteraction := anInteraction.
+	(OPUMLToOneLink on: self identity slot: #enclosingInteraction:)
+		oppositeToMany: #fragments;
+		updateFrom: anOldEnclosingInteraction to: enclosingInteraction
 ]
 
 { #category : 'accessing' }
@@ -64,23 +63,24 @@ OPUMLInteractionFragment >> enclosingOperand [
 { #category : 'accessing' }
 OPUMLInteractionFragment >> enclosingOperand: anInteractionOperand [
 	"The operand enclosing this InteractionFragment (they may nest recursively)."
-	enclosingOperand := OPUMLToOneLink
-		on: self identity
-		update: #fragments
-		from: enclosingOperand
-		to: anInteractionOperand
+	| anOldEnclosingOperand |
+	anOldEnclosingOperand := enclosingOperand.
+	enclosingOperand := anInteractionOperand.
+	(OPUMLToOneLink on: self identity slot: #enclosingOperand:)
+		oppositeToMany: #fragments;
+		updateFrom: anOldEnclosingOperand to: enclosingOperand
 ]
 
 { #category : 'accessing' }
 OPUMLInteractionFragment >> generalOrderings [
 	"The general ordering relationships contained in this fragment."
-	^ generalOrderings ifNil: [ generalOrderings := OrderedCollection new ]
+	^ generalOrderings ifNil: [ generalOrderings := (OPUMLToManyLinks on: self identity) slotSelector: #generalOrderings; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteractionFragment >> generalOrderings: aGeneralOrdering [
 	"The general ordering relationships contained in this fragment."
-	generalOrderings := aGeneralOrdering
+	self generalOrderings replaceAllWith: aGeneralOrdering
 ]
 
 { #category : 'initialization' }
@@ -121,19 +121,21 @@ OPUMLInteractionFragment >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionFragment >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInteractionFragment >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLInteractionFragment >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionFragment >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

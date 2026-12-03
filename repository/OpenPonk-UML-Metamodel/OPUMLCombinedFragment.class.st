@@ -17,13 +17,13 @@ Class {
 { #category : 'accessing' }
 OPUMLCombinedFragment >> cfragmentGates [
 	"Specifies the gates that form the interface between this CombinedFragment and its surroundings"
-	^ cfragmentGates ifNil: [ cfragmentGates := OrderedCollection new ]
+	^ cfragmentGates ifNil: [ cfragmentGates := (OPUMLToManyLinks on: self identity) slotSelector: #cfragmentGates; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLCombinedFragment >> cfragmentGates: aGate [
 	"Specifies the gates that form the interface between this CombinedFragment and its surroundings"
-	cfragmentGates := aGate
+	self cfragmentGates replaceAllWith: aGate
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -127,31 +127,35 @@ OPUMLCombinedFragment >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLCombinedFragment >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLCombinedFragment >> operands [
 	"The set of operands of the combined fragment."
-	^ operands ifNil: [ operands := OrderedCollection new ]
+	^ operands ifNil: [ operands := (OPUMLToManyLinks on: self identity) slotSelector: #operands; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLCombinedFragment >> operands: anInteractionOperand [
 	"The set of operands of the combined fragment."
-	operands := anInteractionOperand
+	self operands replaceAllWith: anInteractionOperand
+]
+
+{ #category : 'accessing' }
+OPUMLCombinedFragment >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self cfragmentGates do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self operands do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLCombinedFragment >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLCombinedFragment >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

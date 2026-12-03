@@ -26,12 +26,9 @@ OPUMLBehavioredClassifier >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLBehavioredClassifier >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLBehavioredClassifier >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -43,7 +40,12 @@ OPUMLBehavioredClassifier >> classifierBehavior [
 { #category : 'accessing' }
 OPUMLBehavioredClassifier >> classifierBehavior: aBehavior [
 	"A Behavior that specifies the behavior of the BehavioredClassifier itself."
-	classifierBehavior := aBehavior
+	| anOldClassifierBehavior |
+	anOldClassifierBehavior := classifierBehavior.
+	classifierBehavior := aBehavior.
+	(OPUMLToOneLink on: self identity slot: #classifierBehavior:)
+		supersetSelectors: #( #ownedBehaviors );
+		updateFrom: anOldClassifierBehavior to: classifierBehavior
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -78,12 +80,9 @@ OPUMLBehavioredClassifier >> elementImports: anElementImport [
 
 { #category : 'accessing - Classifier' }
 OPUMLBehavioredClassifier >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLBehavioredClassifier >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	self == self identity ifFalse: [ ^ self identity features ].
+	^ #(  )
 ]
 
 { #category : 'operations - Classifier' }
@@ -106,29 +105,14 @@ OPUMLBehavioredClassifier >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLBehavioredClassifier >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLBehavioredClassifier >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLBehavioredClassifier >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLBehavioredClassifier >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLBehavioredClassifier >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -154,15 +138,13 @@ OPUMLBehavioredClassifier >> initializeSharedGeneralizations [
 { #category : 'accessing' }
 OPUMLBehavioredClassifier >> interfaceRealizations [
 	"The set of InterfaceRealizations owned by the BehavioredClassifier. Interface realizations reference the Interfaces of which the BehavioredClassifier is an implementation."
-	^ interfaceRealizations ifNil: [ interfaceRealizations := OPUMLToManyLinks on: self identity opposite: #implementingClassifier: ]
+	^ interfaceRealizations ifNil: [ interfaceRealizations := (OPUMLToManyLinks on: self identity opposite: #implementingClassifier:) slotSelector: #interfaceRealizations; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavioredClassifier >> interfaceRealizations: anInterfaceRealization [
 	"The set of InterfaceRealizations owned by the BehavioredClassifier. Interface realizations reference the Interfaces of which the BehavioredClassifier is an implementation."
-	self interfaceRealizations
-		removeAll;
-		addAll: anInterfaceRealization
+	self interfaceRealizations replaceAllWith: anInterfaceRealization
 ]
 
 { #category : 'accessing - Classifier' }
@@ -197,12 +179,16 @@ OPUMLBehavioredClassifier >> isLeaf: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLBehavioredClassifier >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLBehavioredClassifier >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -230,31 +216,50 @@ OPUMLBehavioredClassifier >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLBehavioredClassifier >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLBehavioredClassifier >> ownedBehaviors [
 	"Behaviors owned by a BehavioredClassifier."
-	^ ownedBehaviors ifNil: [ ownedBehaviors := OrderedCollection new ]
+	^ ownedBehaviors ifNil: [ ownedBehaviors := (OPUMLToManyLinks on: self identity) slotSelector: #ownedBehaviors; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLBehavioredClassifier >> ownedBehaviors: aBehavior [
 	"Behaviors owned by a BehavioredClassifier."
-	ownedBehaviors := aBehavior
+	self ownedBehaviors replaceAllWith: aBehavior
+]
+
+{ #category : 'accessing' }
+OPUMLBehavioredClassifier >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLBehavioredClassifier >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLBehavioredClassifier >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -337,11 +342,6 @@ OPUMLBehavioredClassifier >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLBehavioredClassifier >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLBehavioredClassifier >> redefinedClassifiers [
 	^ (sharedGeneralizations at: #Classifier) redefinedClassifiers
@@ -354,22 +354,16 @@ OPUMLBehavioredClassifier >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLBehavioredClassifier >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLBehavioredClassifier >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLBehavioredClassifier >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLBehavioredClassifier >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -380,6 +374,14 @@ OPUMLBehavioredClassifier >> representation [
 { #category : 'accessing - Classifier' }
 OPUMLBehavioredClassifier >> representation: aCollaborationUse [
 	(sharedGeneralizations at: #Classifier) representation: aCollaborationUse
+]
+
+{ #category : 'subsetting' }
+OPUMLBehavioredClassifier >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }

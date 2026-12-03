@@ -45,11 +45,12 @@ OPUMLConstraint >> context [
 { #category : 'accessing' }
 OPUMLConstraint >> context: aNamespace [
 	"Specifies the Namespace that owns the Constraint."
-	context := OPUMLToOneLink
-		on: self identity
-		update: #ownedRules
-		from: context
-		to: aNamespace
+	| anOldContext |
+	anOldContext := context.
+	context := aNamespace.
+	(OPUMLToOneLink on: self identity slot: #context:)
+		oppositeToMany: #ownedRules;
+		updateFrom: anOldContext to: context
 ]
 
 { #category : 'initialization' }
@@ -92,9 +93,16 @@ OPUMLConstraint >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConstraint >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLConstraint >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self specification ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -112,11 +120,6 @@ OPUMLConstraint >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConstraint >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLConstraint >> specification [
 	"A condition that must be true when evaluated in order for the Constraint to be satisfied."
@@ -126,7 +129,18 @@ OPUMLConstraint >> specification [
 { #category : 'accessing' }
 OPUMLConstraint >> specification: aValueSpecification [
 	"A condition that must be true when evaluated in order for the Constraint to be satisfied."
-	specification := aValueSpecification
+	| anOldSpecification |
+	anOldSpecification := specification.
+	specification := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #specification:)
+		beComposite;
+		updateFrom: anOldSpecification to: specification
+]
+
+{ #category : 'subsetting' }
+OPUMLConstraint >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

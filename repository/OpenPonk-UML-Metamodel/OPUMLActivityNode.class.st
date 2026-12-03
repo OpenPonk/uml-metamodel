@@ -5,14 +5,13 @@ Class {
 	#name : 'OPUMLActivityNode',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'outgoings',
 		'activity',
-		'inStructuredNode',
-		'inGroups',
 		'inInterruptibleRegions',
 		'inPartitions',
-		'redefinedNodes',
-		'incomings'
+		'inStructuredNode',
+		'incomings',
+		'outgoings',
+		'redefinedNodes'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Activities',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -28,11 +27,12 @@ OPUMLActivityNode >> activity [
 { #category : 'accessing' }
 OPUMLActivityNode >> activity: anActivity [
 	"The Activity containing the ActivityNode, if it is directly owned by an Activity."
-	activity := OPUMLToOneLink
-		on: self identity
-		update: #nodes
-		from: activity
-		to: anActivity
+	| anOldActivity |
+	anOldActivity := activity.
+	activity := anActivity.
+	(OPUMLToOneLink on: self identity slot: #activity:)
+		oppositeToMany: #nodes;
+		updateFrom: anOldActivity to: activity
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -60,15 +60,13 @@ endif)"
 { #category : 'accessing' }
 OPUMLActivityNode >> inGroups [
 	"ActivityGroups containing the ActivityNode."
-	^ inGroups ifNil: [ inGroups := OPUMLManyToManyLinks on: self identity opposite: #containedNodes ]
-]
-
-{ #category : 'accessing' }
-OPUMLActivityNode >> inGroups: anActivityGroup [
-	"ActivityGroups containing the ActivityNode."
-	self inGroups
-		removeAll;
-		addAll: anActivityGroup
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
@@ -80,9 +78,7 @@ OPUMLActivityNode >> inInterruptibleRegions [
 { #category : 'accessing' }
 OPUMLActivityNode >> inInterruptibleRegions: anInterruptibleActivityRegion [
 	"InterruptibleActivityRegions containing the ActivityNode."
-	self inInterruptibleRegions
-		removeAll;
-		addAll: anInterruptibleActivityRegion
+	self inInterruptibleRegions replaceAllWith: anInterruptibleActivityRegion
 ]
 
 { #category : 'accessing' }
@@ -94,9 +90,7 @@ OPUMLActivityNode >> inPartitions [
 { #category : 'accessing' }
 OPUMLActivityNode >> inPartitions: anActivityPartition [
 	"ActivityPartitions containing the ActivityNode."
-	self inPartitions
-		removeAll;
-		addAll: anActivityPartition
+	self inPartitions replaceAllWith: anActivityPartition
 ]
 
 { #category : 'accessing' }
@@ -108,11 +102,12 @@ OPUMLActivityNode >> inStructuredNode [
 { #category : 'accessing' }
 OPUMLActivityNode >> inStructuredNode: aStructuredActivityNode [
 	"The StructuredActivityNode containing the ActvityNode, if it is directly owned by a StructuredActivityNode."
-	inStructuredNode := OPUMLToOneLink
-		on: self identity
-		update: #nodes
-		from: inStructuredNode
-		to: aStructuredActivityNode
+	| anOldInStructuredNode |
+	anOldInStructuredNode := inStructuredNode.
+	inStructuredNode := aStructuredActivityNode.
+	(OPUMLToOneLink on: self identity slot: #inStructuredNode:)
+		oppositeToMany: #nodes;
+		updateFrom: anOldInStructuredNode to: inStructuredNode
 ]
 
 { #category : 'accessing' }
@@ -124,9 +119,7 @@ OPUMLActivityNode >> incomings [
 { #category : 'accessing' }
 OPUMLActivityNode >> incomings: anActivityEdge [
 	"ActivityEdges that have the ActivityNode as their target."
-	self incomings
-		removeAll;
-		addAll: anActivityEdge
+	self incomings replaceAllWith: anActivityEdge
 ]
 
 { #category : 'initialization' }
@@ -188,11 +181,6 @@ OPUMLActivityNode >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityNode >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLActivityNode >> outgoings [
 	"ActivityEdges that have the ActivityNode as their source."
@@ -202,9 +190,18 @@ OPUMLActivityNode >> outgoings [
 { #category : 'accessing' }
 OPUMLActivityNode >> outgoings: anActivityEdge [
 	"ActivityEdges that have the ActivityNode as their source."
-	self outgoings
-		removeAll;
-		addAll: anActivityEdge
+	self outgoings replaceAllWith: anActivityEdge
+]
+
+{ #category : 'accessing' }
+OPUMLActivityNode >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -212,19 +209,11 @@ OPUMLActivityNode >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityNode >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLActivityNode >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActivityNode >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing' }
@@ -241,12 +230,9 @@ OPUMLActivityNode >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLActivityNode >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActivityNode >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

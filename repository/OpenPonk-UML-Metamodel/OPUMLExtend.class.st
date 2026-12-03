@@ -34,7 +34,12 @@ OPUMLExtend >> condition [
 { #category : 'accessing' }
 OPUMLExtend >> condition: aConstraint [
 	"References the condition that must hold when the first ExtensionPoint is reached for the extension to take place. If no constraint is associated with the Extend relationship, the extension is unconditional."
-	condition := aConstraint
+	| anOldCondition |
+	anOldCondition := condition.
+	condition := aConstraint.
+	(OPUMLToOneLink on: self identity slot: #condition:)
+		beComposite;
+		updateFrom: anOldCondition to: condition
 ]
 
 { #category : 'accessing' }
@@ -58,11 +63,12 @@ OPUMLExtend >> extension [
 { #category : 'accessing' }
 OPUMLExtend >> extension: anUseCase [
 	"The UseCase that represents the extension and owns the Extend relationship."
-	extension := OPUMLToOneLink
-		on: self identity
-		update: #extends
-		from: extension
-		to: anUseCase
+	| anOldExtension |
+	anOldExtension := extension.
+	extension := anUseCase.
+	(OPUMLToOneLink on: self identity slot: #extension:)
+		oppositeToMany: #extends;
+		updateFrom: anOldExtension to: extension
 ]
 
 { #category : 'accessing' }
@@ -118,9 +124,16 @@ OPUMLExtend >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtend >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLExtend >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self condition ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -128,39 +141,29 @@ OPUMLExtend >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtend >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Relationship' }
 OPUMLExtend >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLExtend >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self extendedCase ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self extension ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLExtend >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLExtend >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self extension ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLExtend >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLExtend >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self extendedCase ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - NamedElement' }

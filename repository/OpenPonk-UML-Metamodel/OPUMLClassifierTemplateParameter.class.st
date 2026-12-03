@@ -71,6 +71,18 @@ OPUMLClassifierTemplateParameter >> ownedDefault: aParameterableElement [
 	(sharedGeneralizations at: #TemplateParameter) ownedDefault: aParameterableElement
 ]
 
+{ #category : 'accessing' }
+OPUMLClassifierTemplateParameter >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedDefault ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedParameteredElement ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - TemplateParameter' }
 OPUMLClassifierTemplateParameter >> ownedParameteredElement [
 	^ (sharedGeneralizations at: #TemplateParameter) ownedParameteredElement
@@ -90,15 +102,12 @@ OPUMLClassifierTemplateParameter >> parameteredElement [
 { #category : 'accessing' }
 OPUMLClassifierTemplateParameter >> parameteredElement: aClassifier [
 	"The Classifier exposed by this ClassifierTemplateParameter."
-	|anOldParameteredElement|
+	| anOldParameteredElement |
 	anOldParameteredElement := parameteredElement.
 	parameteredElement := aClassifier.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #parameteredElement
-		otherSelector: #templateParameter
-		updateFrom: anOldParameteredElement
-		to: parameteredElement
+	(OPUMLToOneLink on: self identity slot: #parameteredElement:)
+		oppositeToOne: #templateParameter:;
+		updateFrom: anOldParameteredElement to: parameteredElement
 ]
 
 { #category : 'accessing - TemplateParameter' }
@@ -109,4 +118,11 @@ OPUMLClassifierTemplateParameter >> signature [
 { #category : 'accessing - TemplateParameter' }
 OPUMLClassifierTemplateParameter >> signature: aTemplateSignature [
 	(sharedGeneralizations at: #TemplateParameter) signature: aTemplateSignature
+]
+
+{ #category : 'subsetting' }
+OPUMLClassifierTemplateParameter >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #default: ifTrue: [ ^ #( #ownedDefault: ) ].
+	aSlotSelector == #parameteredElement: ifTrue: [ ^ #( #ownedParameteredElement: ) ].
+	^ #(  )
 ]

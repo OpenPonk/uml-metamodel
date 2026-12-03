@@ -36,9 +36,7 @@ OPUMLGeneralization >> generalizationSets [
 { #category : 'accessing' }
 OPUMLGeneralization >> generalizationSets: aGeneralizationSet [
 	"Represents a set of instances of Generalization.  A Generalization may appear in many GeneralizationSets."
-	self generalizationSets
-		removeAll;
-		addAll: aGeneralizationSet
+	self generalizationSets replaceAllWith: aGeneralizationSet
 ]
 
 { #category : 'initialization' }
@@ -84,22 +82,20 @@ OPUMLGeneralization >> printOn: aStream [
 
 { #category : 'accessing - Relationship' }
 OPUMLGeneralization >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLGeneralization >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self general ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self specific ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLGeneralization >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLGeneralization >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self specific ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
@@ -111,20 +107,17 @@ OPUMLGeneralization >> specific [
 { #category : 'accessing' }
 OPUMLGeneralization >> specific: aClassifier [
 	"The specializing Classifier in the Generalization relationship."
-
-	specific := OPUMLToOneLink
-		            on: self identity
-		            update: #generalizations
-		            from: specific
-		            to: aClassifier
+	| anOldSpecific |
+	anOldSpecific := specific.
+	specific := aClassifier.
+	(OPUMLToOneLink on: self identity slot: #specific:)
+		oppositeToMany: #generalizations;
+		updateFrom: anOldSpecific to: specific
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLGeneralization >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLGeneralization >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self general ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]

@@ -42,11 +42,6 @@ OPUMLInstanceSpecification >> deployedElements [
 ]
 
 { #category : 'accessing - DeploymentTarget' }
-OPUMLInstanceSpecification >> deployedElements: aPackageableElement [
-	(sharedGeneralizations at: #DeploymentTarget) deployedElements: aPackageableElement
-]
-
-{ #category : 'accessing - DeploymentTarget' }
 OPUMLInstanceSpecification >> deployments [
 	^ (sharedGeneralizations at: #DeploymentTarget) deployments
 ]
@@ -100,9 +95,18 @@ OPUMLInstanceSpecification >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInstanceSpecification >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInstanceSpecification >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self deployments do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self slots do: [ :each | collectedElements addIfNotPresent: each ].
+	self specification ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -120,23 +124,16 @@ OPUMLInstanceSpecification >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInstanceSpecification >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLInstanceSpecification >> slots [
 	"A Slot giving the value or values of a StructuralFeature of the instance. An InstanceSpecification can have one Slot per StructuralFeature of its Classifiers, including inherited features. It is not necessary to model a Slot for every StructuralFeature, in which case the InstanceSpecification is a partial description."
-	^ slots ifNil: [ slots := OPUMLToManyLinks on: self identity opposite: #owningInstance: ]
+	^ slots ifNil: [ slots := (OPUMLToManyLinks on: self identity opposite: #owningInstance:) slotSelector: #slots; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInstanceSpecification >> slots: aSlot [
 	"A Slot giving the value or values of a StructuralFeature of the instance. An InstanceSpecification can have one Slot per StructuralFeature of its Classifiers, including inherited features. It is not necessary to model a Slot for every StructuralFeature, in which case the InstanceSpecification is a partial description."
-	self slots
-		removeAll;
-		addAll: aSlot
+	self slots replaceAllWith: aSlot
 ]
 
 { #category : 'accessing' }
@@ -148,7 +145,18 @@ OPUMLInstanceSpecification >> specification [
 { #category : 'accessing' }
 OPUMLInstanceSpecification >> specification: aValueSpecification [
 	"A specification of how to compute, derive, or construct the instance."
-	specification := aValueSpecification
+	| anOldSpecification |
+	anOldSpecification := specification.
+	specification := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #specification:)
+		beComposite;
+		updateFrom: anOldSpecification to: specification
+]
+
+{ #category : 'subsetting' }
+OPUMLInstanceSpecification >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

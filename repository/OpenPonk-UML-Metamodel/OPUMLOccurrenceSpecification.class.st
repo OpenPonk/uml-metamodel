@@ -5,9 +5,8 @@ Class {
 	#name : 'OPUMLOccurrenceSpecification',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'toBefores',
-		'covered',
-		'toAfters'
+		'toAfters',
+		'toBefores'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Interactions',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -27,13 +26,13 @@ OPUMLOccurrenceSpecification >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLOccurrenceSpecification >> covered [
 	"References the Lifeline on which the OccurrenceSpecification appears."
-	^ covered
+	^ self covereds ifEmpty: [ nil ] ifNotEmpty: [ :items | items first ]
 ]
 
 { #category : 'accessing' }
 OPUMLOccurrenceSpecification >> covered: aLifeline [
 	"References the Lifeline on which the OccurrenceSpecification appears."
-	covered := aLifeline
+	self covereds: (aLifeline ifNil: [ #(  ) ] ifNotNil: [ { aLifeline } ])
 ]
 
 { #category : 'accessing - InteractionFragment' }
@@ -115,19 +114,21 @@ OPUMLOccurrenceSpecification >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLOccurrenceSpecification >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLOccurrenceSpecification >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLOccurrenceSpecification >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLOccurrenceSpecification >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -139,9 +140,7 @@ OPUMLOccurrenceSpecification >> toAfters [
 { #category : 'accessing' }
 OPUMLOccurrenceSpecification >> toAfters: aGeneralOrdering [
 	"References the GeneralOrderings that specify EventOcurrences that must occur after this OccurrenceSpecification."
-	self toAfters
-		removeAll;
-		addAll: aGeneralOrdering
+	self toAfters replaceAllWith: aGeneralOrdering
 ]
 
 { #category : 'accessing' }
@@ -153,9 +152,7 @@ OPUMLOccurrenceSpecification >> toBefores [
 { #category : 'accessing' }
 OPUMLOccurrenceSpecification >> toBefores: aGeneralOrdering [
 	"References the GeneralOrderings that specify EventOcurrences that must occur before this OccurrenceSpecification."
-	self toBefores
-		removeAll;
-		addAll: aGeneralOrdering
+	self toBefores replaceAllWith: aGeneralOrdering
 ]
 
 { #category : 'accessing - NamedElement' }

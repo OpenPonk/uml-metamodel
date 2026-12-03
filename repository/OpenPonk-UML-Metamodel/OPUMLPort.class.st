@@ -6,12 +6,10 @@ Class {
 	#superclass : 'OPUMLElement',
 	#instVars : [
 		'isBehavior',
-		'requireds',
-		'redefinedPorts',
+		'isConjugated',
 		'isService',
 		'protocol',
-		'isConjugated',
-		'provideds'
+		'redefinedPorts'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StructuredClassifiers',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -46,6 +44,11 @@ OPUMLPort >> associationEnd [
 { #category : 'accessing - Property' }
 OPUMLPort >> associationEnd: aProperty [
 	(sharedGeneralizations at: #Property) associationEnd: aProperty
+]
+
+{ #category : 'private - ConnectableElement' }
+OPUMLPort >> basicEnds [
+	^ (sharedGeneralizations at: #ConnectableElement) basicEnds
 ]
 
 { #category : 'operations - stubs' }
@@ -107,11 +110,6 @@ OPUMLPort >> deployedElements [
 ]
 
 { #category : 'accessing - DeploymentTarget' }
-OPUMLPort >> deployedElements: aPackageableElement [
-	(sharedGeneralizations at: #DeploymentTarget) deployedElements: aPackageableElement
-]
-
-{ #category : 'accessing - DeploymentTarget' }
 OPUMLPort >> deployments [
 	^ (sharedGeneralizations at: #DeploymentTarget) deployments
 ]
@@ -126,19 +124,14 @@ OPUMLPort >> ends [
 	^ (sharedGeneralizations at: #ConnectableElement) ends
 ]
 
-{ #category : 'accessing - ConnectableElement' }
-OPUMLPort >> ends: aConnectorEnd [
-	(sharedGeneralizations at: #ConnectableElement) ends: aConnectorEnd
-]
-
 { #category : 'accessing - Feature' }
 OPUMLPort >> featuringClassifier [
-	^ (sharedGeneralizations at: #Feature) featuringClassifier
-]
-
-{ #category : 'accessing - Feature' }
-OPUMLPort >> featuringClassifier: aClassifier [
-	(sharedGeneralizations at: #Feature) featuringClassifier: aClassifier
+	"The Classifiers that have this Feature as a feature."
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	self datatype ifNotNil: [ :eachElement | ^ eachElement ].
+	self interface ifNotNil: [ :eachElement | ^ eachElement ].
+	self owningAssociation ifNotNil: [ :eachElement | ^ eachElement ].
+	^ self owningClass
 ]
 
 { #category : 'initialization' }
@@ -188,11 +181,6 @@ OPUMLPort >> isBehavior: aBoolean [
 { #category : 'operations - Property' }
 OPUMLPort >> isComposite [
 	^ (sharedGeneralizations at: #Property) isComposite
-]
-
-{ #category : 'accessing - Property' }
-OPUMLPort >> isComposite: aBoolean [
-	(sharedGeneralizations at: #Property) isComposite: aBoolean
 ]
 
 { #category : 'accessing' }
@@ -314,11 +302,6 @@ OPUMLPort >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLPort >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLPort >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -359,19 +342,25 @@ OPUMLPort >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLPort >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations - Property' }
 OPUMLPort >> opposite [
 	^ (sharedGeneralizations at: #Property) opposite
 ]
 
-{ #category : 'accessing - Property' }
-OPUMLPort >> opposite: aProperty [
-	(sharedGeneralizations at: #Property) opposite: aProperty
+{ #category : 'accessing' }
+OPUMLPort >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self defaultValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self deployments do: [ :each | collectedElements addIfNotPresent: each ].
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self qualifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Property' }
@@ -429,23 +418,12 @@ OPUMLPort >> providedStub [
 { #category : 'accessing' }
 OPUMLPort >> provideds [
 	"The Interfaces specifying the set of Operations and Receptions that the EncapsulatedCclassifier offers to its environment via this Port, and which it will handle either directly or by forwarding it to a part of its internal structure. This association is derived according to the value of isConjugated. If isConjugated is false, provided is derived as the union of the sets of Interfaces realized by the type of the port and its supertypes, or directly from the type of the Port if the Port is typed by an Interface. If isConjugated is true, it is derived as the union of the sets of Interfaces used by the type of the Port and its supertypes."
-	^ provideds ifNil: [ provideds := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLPort >> provideds: anInterface [
-	"The Interfaces specifying the set of Operations and Receptions that the EncapsulatedCclassifier offers to its environment via this Port, and which it will handle either directly or by forwarding it to a part of its internal structure. This association is derived according to the value of isConjugated. If isConjugated is false, provided is derived as the union of the sets of Interfaces realized by the type of the port and its supertypes, or directly from the type of the Port if the Port is typed by an Interface. If isConjugated is true, it is derived as the union of the sets of Interfaces used by the type of the Port and its supertypes."
-	provideds := anInterface
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLPort >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLPort >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - Property' }
@@ -460,24 +438,21 @@ OPUMLPort >> qualifiers: aProperty [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLPort >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLPort >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedProperties asArray
 ]
 
 { #category : 'accessing' }
 OPUMLPort >> redefinedPorts [
 	"A Port may be redefined when its containing EncapsulatedClassifier is specialized. The redefining Port may have additional Interfaces to those that are associated with the redefined Port or it may replace an Interface by one of its subtypes."
-	^ redefinedPorts ifNil: [ redefinedPorts := OrderedCollection new ]
+	^ redefinedPorts ifNil: [ redefinedPorts := (OPUMLToManyLinks on: self identity) supersetSelectors: #( #redefinedProperties ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLPort >> redefinedPorts: aPort [
 	"A Port may be redefined when its containing EncapsulatedClassifier is specialized. The redefining Port may have additional Interfaces to those that are associated with the redefined Port or it may replace an Interface by one of its subtypes."
-	redefinedPorts := aPort
+	self redefinedPorts replaceAllWith: aPort
 ]
 
 { #category : 'accessing - Property' }
@@ -492,12 +467,15 @@ OPUMLPort >> redefinedProperties: aProperty [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLPort >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLPort >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	collectedElements := OrderedCollection new.
+	self datatype ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self interface ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self owningAssociation ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self owningClass ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - stubs' }
@@ -513,13 +491,15 @@ OPUMLPort >> requiredStub [
 { #category : 'accessing' }
 OPUMLPort >> requireds [
 	"The Interfaces specifying the set of Operations and Receptions that the EncapsulatedCassifier expects its environment to handle via this port. This association is derived according to the value of isConjugated. If isConjugated is false, required is derived as the union of the sets of Interfaces used by the type of the Port and its supertypes. If isConjugated is true, it is derived as the union of the sets of Interfaces realized by the type of the Port and its supertypes, or directly from the type of the Port if the Port is typed by an Interface."
-	^ requireds ifNil: [ requireds := OrderedCollection new ]
+	^ #(  )
 ]
 
-{ #category : 'accessing' }
-OPUMLPort >> requireds: anInterface [
-	"The Interfaces specifying the set of Operations and Receptions that the EncapsulatedCassifier expects its environment to handle via this port. This association is derived according to the value of isConjugated. If isConjugated is false, required is derived as the union of the sets of Interfaces used by the type of the Port and its supertypes. If isConjugated is true, it is derived as the union of the sets of Interfaces realized by the type of the Port and its supertypes, or directly from the type of the Port if the Port is typed by an Interface."
-	requireds := anInterface
+{ #category : 'subsetting' }
+OPUMLPort >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #association: ifTrue: [ ^ #( #owningAssociation: ) ].
+	aSlotSelector == #redefinedProperties ifTrue: [ ^ #( #redefinedPorts ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Property' }
@@ -555,11 +535,6 @@ OPUMLPort >> type: aType [
 { #category : 'operations - MultiplicityElement' }
 OPUMLPort >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLPort >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

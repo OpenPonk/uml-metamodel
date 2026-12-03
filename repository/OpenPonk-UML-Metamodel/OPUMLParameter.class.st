@@ -5,12 +5,11 @@ Class {
 	#name : 'OPUMLParameter',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'isStream',
 		'defaultValue',
-		'effect',
 		'direction',
+		'effect',
 		'isException',
-		'default',
+		'isStream',
 		'operation',
 		'parameterSets'
 	],
@@ -18,6 +17,11 @@ Class {
 	#package : 'OpenPonk-UML-Metamodel',
 	#tag : 'Classification'
 }
+
+{ #category : 'private - ConnectableElement' }
+OPUMLParameter >> basicEnds [
+	^ (sharedGeneralizations at: #ConnectableElement) basicEnds
+]
 
 { #category : 'accessing - NamedElement' }
 OPUMLParameter >> clientDependencies [
@@ -32,13 +36,8 @@ OPUMLParameter >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLParameter >> default [
 	"A String that represents a value to be used when no argument is supplied for the Parameter."
-	^ default
-]
 
-{ #category : 'accessing' }
-OPUMLParameter >> default: aString [
-	"A String that represents a value to be used when no argument is supplied for the Parameter."
-	default := aString
+	^ self defaultValue ifNotNil: [ :value | value stringValue ]
 ]
 
 { #category : 'operations - stubs' }
@@ -60,7 +59,12 @@ OPUMLParameter >> defaultValue [
 { #category : 'accessing' }
 OPUMLParameter >> defaultValue: aValueSpecification [
 	"Specifies a ValueSpecification that represents a value to be used when no argument is supplied for the Parameter."
-	defaultValue := aValueSpecification
+	| anOldDefaultValue |
+	anOldDefaultValue := defaultValue.
+	defaultValue := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #defaultValue:)
+		beComposite;
+		updateFrom: anOldDefaultValue to: defaultValue
 ]
 
 { #category : 'accessing' }
@@ -90,11 +94,6 @@ OPUMLParameter >> effect: aParameterEffectKind [
 { #category : 'accessing - ConnectableElement' }
 OPUMLParameter >> ends [
 	^ (sharedGeneralizations at: #ConnectableElement) ends
-]
-
-{ #category : 'accessing - ConnectableElement' }
-OPUMLParameter >> ends: aConnectorEnd [
-	(sharedGeneralizations at: #ConnectableElement) ends: aConnectorEnd
 ]
 
 { #category : 'initialization' }
@@ -169,11 +168,6 @@ OPUMLParameter >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLParameter >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLParameter >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -214,11 +208,6 @@ OPUMLParameter >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLParameter >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLParameter >> operation [
 	"The Operation owning this parameter."
@@ -228,11 +217,26 @@ OPUMLParameter >> operation [
 { #category : 'accessing' }
 OPUMLParameter >> operation: anOperation [
 	"The Operation owning this parameter."
-	operation := OPUMLToOneLink
-		on: self identity
-		update: #ownedParameters
-		from: operation
-		to: anOperation
+	| anOldOperation |
+	anOldOperation := operation.
+	operation := anOperation.
+	(OPUMLToOneLink on: self identity slot: #operation:)
+		oppositeToMany: #ownedParameters;
+		updateFrom: anOldOperation to: operation
+]
+
+{ #category : 'accessing' }
+OPUMLParameter >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self defaultValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -254,9 +258,7 @@ OPUMLParameter >> parameterSets [
 { #category : 'accessing' }
 OPUMLParameter >> parameterSets: aParameterSet [
 	"The ParameterSets containing the parameter. See ParameterSet."
-	self parameterSets
-		removeAll;
-		addAll: aParameterSet
+	self parameterSets replaceAllWith: aParameterSet
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -264,9 +266,10 @@ OPUMLParameter >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLParameter >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLParameter >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ConnectableElement' }
@@ -292,11 +295,6 @@ OPUMLParameter >> type: aType [
 { #category : 'operations - MultiplicityElement' }
 OPUMLParameter >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLParameter >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

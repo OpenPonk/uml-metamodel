@@ -5,12 +5,10 @@ Class {
 	#name : 'OPUMLMultiplicityElement',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'upper',
 		'isOrdered',
-		'upperValue',
 		'isUnique',
 		'lowerValue',
-		'lower'
+		'upperValue'
 	],
 	#category : 'OpenPonk-UML-Metamodel-CommonStructure',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -115,12 +113,6 @@ OPUMLMultiplicityElement >> lower [
 
 ]
 
-{ #category : 'accessing' }
-OPUMLMultiplicityElement >> lower: anInteger [
-	"The lower bound of the multiplicity interval."
-	lower := anInteger
-]
-
 { #category : 'operations' }
 OPUMLMultiplicityElement >> lowerBound [
 	"The query lowerBound() returns the lower bound of the multiplicity as an integer, which is the integerValue of lowerValue, if this is given, and 1 otherwise."
@@ -162,7 +154,24 @@ OPUMLMultiplicityElement >> lowerValue [
 { #category : 'accessing' }
 OPUMLMultiplicityElement >> lowerValue: aValueSpecification [
 	"The specification of the lower bound for this multiplicity."
-	lowerValue := aValueSpecification
+	| anOldLowerValue |
+	anOldLowerValue := lowerValue.
+	lowerValue := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #lowerValue:)
+		beComposite;
+		updateFrom: anOldLowerValue to: lowerValue
+]
+
+{ #category : 'accessing' }
+OPUMLMultiplicityElement >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations' }
@@ -173,12 +182,6 @@ OPUMLMultiplicityElement >> upper [
 	
 	^ self upperBound
 
-]
-
-{ #category : 'accessing' }
-OPUMLMultiplicityElement >> upper: anUnlimitedNatural [
-	"The upper bound of the multiplicity interval."
-	upper := anUnlimitedNatural
 ]
 
 { #category : 'operations' }
@@ -222,5 +225,10 @@ OPUMLMultiplicityElement >> upperValue [
 { #category : 'accessing' }
 OPUMLMultiplicityElement >> upperValue: aValueSpecification [
 	"The specification of the upper bound for this multiplicity."
-	upperValue := aValueSpecification
+	| anOldUpperValue |
+	anOldUpperValue := upperValue.
+	upperValue := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #upperValue:)
+		beComposite;
+		updateFrom: anOldUpperValue to: upperValue
 ]

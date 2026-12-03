@@ -37,12 +37,9 @@ OPUMLUseCase >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLUseCase >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLUseCase >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ #(  )
 ]
 
 { #category : 'accessing - BehavioredClassifier' }
@@ -88,39 +85,32 @@ OPUMLUseCase >> elementImports: anElementImport [
 { #category : 'accessing' }
 OPUMLUseCase >> extends [
 	"The Extend relationships owned by this UseCase."
-	^ extends ifNil: [ extends := OPUMLToManyLinks on: self identity opposite: #extension: ]
+	^ extends ifNil: [ extends := (OPUMLToManyLinks on: self identity opposite: #extension:) slotSelector: #extends; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLUseCase >> extends: anExtend [
 	"The Extend relationships owned by this UseCase."
-	self extends
-		removeAll;
-		addAll: anExtend
+	self extends replaceAllWith: anExtend
 ]
 
 { #category : 'accessing' }
 OPUMLUseCase >> extensionPoints [
 	"The ExtensionPoints owned by this UseCase."
-	^ extensionPoints ifNil: [ extensionPoints := OPUMLToManyLinks on: self identity opposite: #useCase: ]
+	^ extensionPoints ifNil: [ extensionPoints := (OPUMLToManyLinks on: self identity opposite: #useCase:) slotSelector: #extensionPoints; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLUseCase >> extensionPoints: anExtensionPoint [
 	"The ExtensionPoints owned by this UseCase."
-	self extensionPoints
-		removeAll;
-		addAll: anExtensionPoint
+	self extensionPoints replaceAllWith: anExtensionPoint
 ]
 
 { #category : 'accessing - Classifier' }
 OPUMLUseCase >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLUseCase >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	self == self identity ifFalse: [ ^ self identity features ].
+	^ #(  )
 ]
 
 { #category : 'operations - Classifier' }
@@ -143,43 +133,26 @@ OPUMLUseCase >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLUseCase >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing - Namespace' }
 OPUMLUseCase >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLUseCase >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing' }
 OPUMLUseCase >> includes [
 	"The Include relationships owned by this UseCase."
-	^ includes ifNil: [ includes := OPUMLToManyLinks on: self identity opposite: #includingCase: ]
+	^ includes ifNil: [ includes := (OPUMLToManyLinks on: self identity opposite: #includingCase:) slotSelector: #includes; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLUseCase >> includes: anInclude [
 	"The Include relationships owned by this UseCase."
-	self includes
-		removeAll;
-		addAll: anInclude
+	self includes replaceAllWith: anInclude
 ]
 
 { #category : 'accessing - Classifier' }
 OPUMLUseCase >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLUseCase >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -245,12 +218,19 @@ OPUMLUseCase >> isLeaf: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLUseCase >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLUseCase >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self extends do: [ :each | collectedElements addIfNotPresent: each ].
+	self extensionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self includes do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -278,11 +258,6 @@ OPUMLUseCase >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLUseCase >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - BehavioredClassifier' }
 OPUMLUseCase >> ownedBehaviors [
 	^ (sharedGeneralizations at: #BehavioredClassifier) ownedBehaviors
@@ -293,14 +268,44 @@ OPUMLUseCase >> ownedBehaviors: aBehavior [
 	(sharedGeneralizations at: #BehavioredClassifier) ownedBehaviors: aBehavior
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLUseCase >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLUseCase >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self extends do: [ :each | collectedElements addIfNotPresent: each ].
+	self extensionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self includes do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLUseCase >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLUseCase >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self extends do: [ :each | collectedElements addIfNotPresent: each ].
+	self extensionPoints do: [ :each | collectedElements addIfNotPresent: each ].
+	self includes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -383,11 +388,6 @@ OPUMLUseCase >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLUseCase >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLUseCase >> redefinedClassifiers [
 	^ (sharedGeneralizations at: #Classifier) redefinedClassifiers
@@ -400,22 +400,16 @@ OPUMLUseCase >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLUseCase >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLUseCase >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLUseCase >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLUseCase >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -437,9 +431,15 @@ OPUMLUseCase >> subjects [
 { #category : 'accessing' }
 OPUMLUseCase >> subjects: aClassifier [
 	"The subjects to which this UseCase applies. Each subject or its parts realize all the UseCases that apply to it."
-	self subjects
-		removeAll;
-		addAll: aClassifier
+	self subjects replaceAllWith: aClassifier
+]
+
+{ #category : 'subsetting' }
+OPUMLUseCase >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }

@@ -5,9 +5,8 @@ Class {
 	#name : 'OPUMLProtocolTransition',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'preCondition',
 		'postCondition',
-		'referreds'
+		'preCondition'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StateMachines',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -69,11 +68,6 @@ OPUMLProtocolTransition >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLProtocolTransition >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'initialization' }
 OPUMLProtocolTransition >> initializeDirectGeneralizations [
 	directGeneralizations := {
@@ -112,12 +106,13 @@ OPUMLProtocolTransition >> kind: aTransitionKind [
 
 { #category : 'accessing - Namespace' }
 OPUMLProtocolTransition >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLProtocolTransition >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -145,19 +140,27 @@ OPUMLProtocolTransition >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLProtocolTransition >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLProtocolTransition >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self effect ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self triggers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLProtocolTransition >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLProtocolTransition >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	^ self ownedRules asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -189,7 +192,14 @@ OPUMLProtocolTransition >> postCondition [
 { #category : 'accessing' }
 OPUMLProtocolTransition >> postCondition: aConstraint [
 	"Specifies the post condition of the Transition which is the Condition that should be obtained once the Transition is triggered. This post condition is part of the post condition of the Operation connected to the Transition."
-	postCondition := aConstraint
+	| anOldPostCondition |
+	anOldPostCondition := postCondition.
+	postCondition := aConstraint.
+	(OPUMLToOneLink on: self identity slot: #postCondition:)
+		beComposite;
+		beNamespaceMember;
+		supersetSelectors: #( #ownedRules );
+		updateFrom: anOldPostCondition to: postCondition
 ]
 
 { #category : 'accessing' }
@@ -201,7 +211,14 @@ OPUMLProtocolTransition >> preCondition [
 { #category : 'accessing' }
 OPUMLProtocolTransition >> preCondition: aConstraint [
 	"Specifies the precondition of the Transition. It specifies the Condition that should be verified before triggering the Transition. This guard condition added to the source State will be evaluated as part of the precondition of the Operation referred by the Transition if any."
-	preCondition := aConstraint
+	| anOldPreCondition |
+	anOldPreCondition := preCondition.
+	preCondition := aConstraint.
+	(OPUMLToOneLink on: self identity slot: #preCondition:)
+		beComposite;
+		beNamespaceMember;
+		supersetSelectors: #( #guard: );
+		updateFrom: anOldPreCondition to: preCondition
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -209,19 +226,11 @@ OPUMLProtocolTransition >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLProtocolTransition >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLProtocolTransition >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLProtocolTransition >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedTransition ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - Transition' }
@@ -239,19 +248,11 @@ OPUMLProtocolTransition >> redefinitionContext [
 	^ (sharedGeneralizations at: #Transition) redefinitionContext
 ]
 
-{ #category : 'accessing - Transition' }
-OPUMLProtocolTransition >> redefinitionContext: aClassifier [
-	(sharedGeneralizations at: #Transition) redefinitionContext: aClassifier
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLProtocolTransition >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLProtocolTransition >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self redefinitionContext ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'operations - stubs' }
@@ -267,13 +268,7 @@ OPUMLProtocolTransition >> referredStub [
 { #category : 'accessing' }
 OPUMLProtocolTransition >> referreds [
 	"This association refers to the associated Operation. It is derived from the Operation of the CallEvent Trigger when applicable."
-	^ referreds ifNil: [ referreds := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLProtocolTransition >> referreds: anOperation [
-	"This association refers to the associated Operation. It is derived from the Operation of the CallEvent Trigger when applicable."
-	referreds := anOperation
+	^ #(  )
 ]
 
 { #category : 'accessing - Transition' }
@@ -284,6 +279,13 @@ OPUMLProtocolTransition >> source [
 { #category : 'accessing - Transition' }
 OPUMLProtocolTransition >> source: aVertex [
 	(sharedGeneralizations at: #Transition) source: aVertex
+]
+
+{ #category : 'subsetting' }
+OPUMLProtocolTransition >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #guard: ifTrue: [ ^ #( #preCondition: ) ].
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #guard: #postCondition: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Transition' }

@@ -88,11 +88,6 @@ OPUMLStringExpression >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLStringExpression >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Expression' }
 OPUMLStringExpression >> operands [
 	^ (sharedGeneralizations at: #Expression) operands
@@ -101,6 +96,21 @@ OPUMLStringExpression >> operands [
 { #category : 'accessing - Expression' }
 OPUMLStringExpression >> operands: aValueSpecification [
 	(sharedGeneralizations at: #Expression) operands: aValueSpecification
+]
+
+{ #category : 'accessing' }
+OPUMLStringExpression >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self operands do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self subExpressions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - TemplateableElement' }
@@ -122,11 +132,12 @@ OPUMLStringExpression >> owningExpression [
 { #category : 'accessing' }
 OPUMLStringExpression >> owningExpression: aStringExpression [
 	"The StringExpression of which this StringExpression is a subExpression."
-	owningExpression := OPUMLToOneLink
-		on: self identity
-		update: #subExpressions
-		from: owningExpression
-		to: aStringExpression
+	| anOldOwningExpression |
+	anOldOwningExpression := owningExpression.
+	owningExpression := aStringExpression.
+	(OPUMLToOneLink on: self identity slot: #owningExpression:)
+		oppositeToMany: #subExpressions;
+		updateFrom: anOldOwningExpression to: owningExpression
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -142,11 +153,6 @@ OPUMLStringExpression >> owningTemplateParameter: aTemplateParameter [
 { #category : 'accessing - NamedElement' }
 OPUMLStringExpression >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLStringExpression >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'operations - ValueSpecification' }
@@ -175,15 +181,19 @@ endif)"
 { #category : 'accessing' }
 OPUMLStringExpression >> subExpressions [
 	"The StringExpressions that constitute this StringExpression."
-	^ subExpressions ifNil: [ subExpressions := OPUMLToManyLinks on: self identity opposite: #owningExpression: ]
+	^ subExpressions ifNil: [ subExpressions := (OPUMLToManyLinks on: self identity opposite: #owningExpression:) slotSelector: #subExpressions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLStringExpression >> subExpressions: aStringExpression [
 	"The StringExpressions that constitute this StringExpression."
-	self subExpressions
-		removeAll;
-		addAll: aStringExpression
+	self subExpressions replaceAllWith: aStringExpression
+]
+
+{ #category : 'subsetting' }
+OPUMLStringExpression >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Expression' }

@@ -24,7 +24,11 @@ OPUMLTemplateParameterSubstitution >> actual [
 { #category : 'accessing' }
 OPUMLTemplateParameterSubstitution >> actual: aParameterableElement [
 	"The ParameterableElement that is the actual parameter for this TemplateParameterSubstitution."
-	actual := aParameterableElement
+	| anOldActual |
+	anOldActual := actual.
+	actual := aParameterableElement.
+	(OPUMLToOneLink on: self identity slot: #actual:)
+		updateFrom: anOldActual to: actual
 ]
 
 { #category : 'accessing' }
@@ -59,7 +63,30 @@ OPUMLTemplateParameterSubstitution >> ownedActual [
 { #category : 'accessing' }
 OPUMLTemplateParameterSubstitution >> ownedActual: aParameterableElement [
 	"The ParameterableElement that is owned by this TemplateParameterSubstitution as its actual parameter."
-	ownedActual := aParameterableElement
+	| anOldOwnedActual |
+	anOldOwnedActual := ownedActual.
+	ownedActual := aParameterableElement.
+	(OPUMLToOneLink on: self identity slot: #ownedActual:)
+		beComposite;
+		supersetSelectors: #( #actual: );
+		updateFrom: anOldOwnedActual to: ownedActual
+]
+
+{ #category : 'accessing' }
+OPUMLTemplateParameterSubstitution >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedActual ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
+]
+
+{ #category : 'subsetting' }
+OPUMLTemplateParameterSubstitution >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #actual: ifTrue: [ ^ #( #ownedActual: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -71,9 +98,10 @@ OPUMLTemplateParameterSubstitution >> templateBinding [
 { #category : 'accessing' }
 OPUMLTemplateParameterSubstitution >> templateBinding: aTemplateBinding [
 	"The TemplateBinding that owns this TemplateParameterSubstitution."
-	templateBinding := OPUMLToOneLink
-		on: self identity
-		update: #parameterSubstitutions
-		from: templateBinding
-		to: aTemplateBinding
+	| anOldTemplateBinding |
+	anOldTemplateBinding := templateBinding.
+	templateBinding := aTemplateBinding.
+	(OPUMLToOneLink on: self identity slot: #templateBinding:)
+		oppositeToMany: #parameterSubstitutions;
+		updateFrom: anOldTemplateBinding to: templateBinding
 ]

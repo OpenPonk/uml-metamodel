@@ -52,11 +52,6 @@ OPUMLOpaqueAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLOpaqueAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing - ExecutableNode' }
 OPUMLOpaqueAction >> handlers [
 	^ (sharedGeneralizations at: #ExecutableNode) handlers
@@ -69,12 +64,14 @@ OPUMLOpaqueAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLOpaqueAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLOpaqueAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -137,23 +134,20 @@ OPUMLOpaqueAction >> initializeSharedGeneralizations [
 { #category : 'accessing' }
 OPUMLOpaqueAction >> inputValues [
 	"The InputPins providing inputs to the OpaqueAction."
-	^ inputValues ifNil: [ inputValues := OrderedCollection new ]
+	^ inputValues ifNil: [ inputValues := (OPUMLToManyLinks on: self identity) slotSelector: #inputValues; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLOpaqueAction >> inputValues: anInputPin [
 	"The InputPins providing inputs to the OpaqueAction."
-	inputValues := anInputPin
+	self inputValues replaceAllWith: anInputPin
 ]
 
 { #category : 'accessing - Action' }
 OPUMLOpaqueAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLOpaqueAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ self inputValues asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -233,11 +227,6 @@ OPUMLOpaqueAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLOpaqueAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ActivityNode' }
 OPUMLOpaqueAction >> outgoings [
 	^ (sharedGeneralizations at: #ActivityNode) outgoings
@@ -251,23 +240,36 @@ OPUMLOpaqueAction >> outgoings: anActivityEdge [
 { #category : 'accessing' }
 OPUMLOpaqueAction >> outputValues [
 	"The OutputPins on which the OpaqueAction provides outputs."
-	^ outputValues ifNil: [ outputValues := OrderedCollection new ]
+	^ outputValues ifNil: [ outputValues := (OPUMLToManyLinks on: self identity) slotSelector: #outputValues; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLOpaqueAction >> outputValues: anOutputPin [
 	"The OutputPins on which the OpaqueAction provides outputs."
-	outputValues := anOutputPin
+	self outputValues replaceAllWith: anOutputPin
 ]
 
 { #category : 'accessing - Action' }
 OPUMLOpaqueAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ self outputValues asArray
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLOpaqueAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLOpaqueAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inputValues do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self outputValues do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -275,19 +277,11 @@ OPUMLOpaqueAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLOpaqueAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLOpaqueAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLOpaqueAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -302,12 +296,9 @@ OPUMLOpaqueAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLOpaqueAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLOpaqueAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

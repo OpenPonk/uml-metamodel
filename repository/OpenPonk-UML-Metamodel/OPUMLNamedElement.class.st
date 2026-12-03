@@ -5,12 +5,10 @@ Class {
 	#name : 'OPUMLNamedElement',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'visibility',
-		'qualifiedName',
-		'nameExpression',
-		'name',
 		'clientDependencies',
-		'namespace'
+		'name',
+		'nameExpression',
+		'visibility'
 	],
 	#category : 'OpenPonk-UML-Metamodel-CommonStructure',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -63,9 +61,7 @@ OPUMLNamedElement >> clientDependencies [
 { #category : 'accessing' }
 OPUMLNamedElement >> clientDependencies: aDependency [
 	"Indicates the Dependencies that reference this NamedElement as a client."
-	self clientDependencies
-		removeAll;
-		addAll: aDependency
+	self clientDependencies replaceAllWith: aDependency
 ]
 
 { #category : 'operations - stubs' }
@@ -122,35 +118,36 @@ OPUMLNamedElement >> nameExpression [
 { #category : 'accessing' }
 OPUMLNamedElement >> nameExpression: aStringExpression [
 	"The StringExpression used to define the name of this NamedElement."
-	nameExpression := aStringExpression
+	| anOldNameExpression |
+	anOldNameExpression := nameExpression.
+	nameExpression := aStringExpression.
+	(OPUMLToOneLink on: self identity slot: #nameExpression:)
+		beComposite;
+		updateFrom: anOldNameExpression to: nameExpression
 ]
 
 { #category : 'accessing' }
 OPUMLNamedElement >> namespace [
 	"Specifies the Namespace that owns the NamedElement."
-	^ namespace
+	self identity compositeOwnerIsNamespaceMember ifTrue: [ ^ self identity compositeOwner ].
+	^ nil
 ]
 
 { #category : 'accessing' }
-OPUMLNamedElement >> namespace: aNamespace [
-	"Specifies the Namespace that owns the NamedElement."
-	namespace := OPUMLToOneLink
-		on: self identity
-		update: #ownedMembers
-		from: namespace
-		to: aNamespace
+OPUMLNamedElement >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
 OPUMLNamedElement >> qualifiedName [
 	"A name that allows the NamedElement to be identified within a hierarchy of nested Namespaces. It is constructed from the names of the containing Namespaces starting at the root of the hierarchy and ending with the name of the NamedElement itself."
-	^ qualifiedName
-]
-
-{ #category : 'accessing' }
-OPUMLNamedElement >> qualifiedName: aString [
-	"A name that allows the NamedElement to be identified within a hierarchy of nested Namespaces. It is constructed from the names of the containing Namespaces starting at the root of the hierarchy and ending with the name of the NamedElement itself."
-	qualifiedName := aString
+	^ nil
 ]
 
 { #category : 'operations - stubs' }

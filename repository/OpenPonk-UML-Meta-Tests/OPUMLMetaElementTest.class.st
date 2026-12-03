@@ -28,7 +28,7 @@ OPUMLMetaElementTest >> testOclClassifierNameFromAndUmlClassName [
 { #category : 'tests' }
 OPUMLMetaElementTest >> testPostCopyClonesSharedAndDirectGeneralizations [
 
-	| original copy comment originalNamedSlice copyNamedSlice |
+	| original copy comment extraComment originalNamedSlice copyNamedSlice |
 	original := OPUMLClass new
 		            name: 'Customer';
 		            isAbstract: true;
@@ -62,11 +62,15 @@ OPUMLMetaElementTest >> testPostCopyClonesSharedAndDirectGeneralizations [
 	self assert: original isAbstract description: 'Mutating copy isAbstract must not mutate original'.
 	self deny: copy isAbstract description: 'Copy isAbstract must reflect updated value'.
 
-	copy ownedComments add: (OPUMLComment new
-			 body: 'Extra';
-			 yourself).
-	self assert: original ownedComments size equals: 1.
-	self assert: copy ownedComments size equals: 2.
+	self assertEmpty: copy ownedComments.
+	self assert: comment owner identicalTo: original.
+	extraComment := OPUMLComment new
+		                body: 'Extra';
+		                yourself.
+	copy ownedComments add: extraComment.
+	self assert: original ownedComments asArray equals: { comment }.
+	self assert: copy ownedComments asArray equals: { extraComment }.
+	self assert: extraComment owner identicalTo: copy.
 
 	self assert: (copy tagAt: #custom) equals: 'v1'.
 	copy tagAt: #custom put: 'v2'.

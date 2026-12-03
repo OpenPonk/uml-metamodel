@@ -30,22 +30,16 @@ OPUMLActivityPartition >> clientDependencies: aDependency [
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLActivityPartition >> containedEdges [
-	^ (sharedGeneralizations at: #ActivityGroup) containedEdges
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLActivityPartition >> containedEdges: anActivityEdge [
-	(sharedGeneralizations at: #ActivityGroup) containedEdges: anActivityEdge
+	"ActivityEdges immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedEdges ].
+	^ self edges asArray
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLActivityPartition >> containedNodes [
-	^ (sharedGeneralizations at: #ActivityGroup) containedNodes
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLActivityPartition >> containedNodes: anActivityNode [
-	(sharedGeneralizations at: #ActivityGroup) containedNodes: anActivityNode
+	"ActivityNodes immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedNodes ].
+	^ self nodes asArray
 ]
 
 { #category : 'accessing' }
@@ -57,9 +51,7 @@ OPUMLActivityPartition >> edges [
 { #category : 'accessing' }
 OPUMLActivityPartition >> edges: anActivityEdge [
 	"ActivityEdges immediately contained in the ActivityPartition."
-	self edges
-		removeAll;
-		addAll: anActivityEdge
+	self edges replaceAllWith: anActivityEdge
 ]
 
 { #category : 'accessing - ActivityGroup' }
@@ -135,11 +127,6 @@ OPUMLActivityPartition >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityPartition >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLActivityPartition >> nodes [
 	"ActivityNodes immediately contained in the ActivityPartition."
@@ -149,19 +136,24 @@ OPUMLActivityPartition >> nodes [
 { #category : 'accessing' }
 OPUMLActivityPartition >> nodes: anActivityNode [
 	"ActivityNodes immediately contained in the ActivityPartition."
-	self nodes
-		removeAll;
-		addAll: anActivityNode
+	self nodes replaceAllWith: anActivityNode
+]
+
+{ #category : 'accessing' }
+OPUMLActivityPartition >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self subpartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLActivityPartition >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityPartition >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -178,36 +170,28 @@ OPUMLActivityPartition >> represents: anElement [
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLActivityPartition >> subgroups [
-	^ (sharedGeneralizations at: #ActivityGroup) subgroups
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLActivityPartition >> subgroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) subgroups: anActivityGroup
+	"Other ActivityGroups immediately contained in this ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity subgroups ].
+	^ self subpartitions asArray
 ]
 
 { #category : 'accessing' }
 OPUMLActivityPartition >> subpartitions [
 	"Other ActivityPartitions immediately contained in this ActivityPartition (as its subgroups)."
-	^ subpartitions ifNil: [ subpartitions := OPUMLToManyLinks on: self identity opposite: #superPartition: ]
+	^ subpartitions ifNil: [ subpartitions := (OPUMLToManyLinks on: self identity opposite: #superPartition:) slotSelector: #subpartitions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLActivityPartition >> subpartitions: anActivityPartition [
 	"Other ActivityPartitions immediately contained in this ActivityPartition (as its subgroups)."
-	self subpartitions
-		removeAll;
-		addAll: anActivityPartition
+	self subpartitions replaceAllWith: anActivityPartition
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLActivityPartition >> superGroup [
-	^ (sharedGeneralizations at: #ActivityGroup) superGroup
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLActivityPartition >> superGroup: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) superGroup: anActivityGroup
+	"The ActivityGroup immediately containing this ActivityGroup, if it is directly owned by another ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity superGroup ].
+	^ self superPartition
 ]
 
 { #category : 'accessing' }
@@ -219,11 +203,12 @@ OPUMLActivityPartition >> superPartition [
 { #category : 'accessing' }
 OPUMLActivityPartition >> superPartition: anActivityPartition [
 	"Other ActivityPartitions immediately containing this ActivityPartition (as its superGroups)."
-	superPartition := OPUMLToOneLink
-		on: self identity
-		update: #subpartitions
-		from: superPartition
-		to: anActivityPartition
+	| anOldSuperPartition |
+	anOldSuperPartition := superPartition.
+	superPartition := anActivityPartition.
+	(OPUMLToOneLink on: self identity slot: #superPartition:)
+		oppositeToMany: #subpartitions;
+		updateFrom: anOldSuperPartition to: superPartition
 ]
 
 { #category : 'accessing - NamedElement' }

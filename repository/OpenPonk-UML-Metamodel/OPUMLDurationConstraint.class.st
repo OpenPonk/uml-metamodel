@@ -97,9 +97,16 @@ OPUMLDurationConstraint >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDurationConstraint >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLDurationConstraint >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self specification ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -117,11 +124,6 @@ OPUMLDurationConstraint >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLDurationConstraint >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLDurationConstraint >> specification [
 	"The DurationInterval constraining the duration."
@@ -131,7 +133,18 @@ OPUMLDurationConstraint >> specification [
 { #category : 'accessing' }
 OPUMLDurationConstraint >> specification: aDurationInterval [
 	"The DurationInterval constraining the duration."
-	specification := aDurationInterval
+	| anOldSpecification |
+	anOldSpecification := specification.
+	specification := aDurationInterval.
+	(OPUMLToOneLink on: self identity slot: #specification:)
+		beComposite;
+		updateFrom: anOldSpecification to: specification
+]
+
+{ #category : 'subsetting' }
+OPUMLDurationConstraint >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

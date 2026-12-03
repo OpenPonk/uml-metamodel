@@ -14,6 +14,16 @@ Class {
 	#tag : 'StateMachines'
 }
 
+{ #category : 'private - inverse links' }
+OPUMLVertex >> basicIncomings [
+	^ incomings ifNil: [ incomings := OPUMLToManyLinks on: self identity opposite: #target: ]
+]
+
+{ #category : 'private - inverse links' }
+OPUMLVertex >> basicOutgoings [
+	^ outgoings ifNil: [ outgoings := OPUMLToManyLinks on: self identity opposite: #source: ]
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLVertex >> clientDependencies [
 	^ (sharedGeneralizations at: #NamedElement) clientDependencies
@@ -33,11 +43,12 @@ OPUMLVertex >> container [
 { #category : 'accessing' }
 OPUMLVertex >> container: aRegion [
 	"The Region that contains this Vertex."
-	container := OPUMLToOneLink
-		on: self identity
-		update: #subvertexs
-		from: container
-		to: aRegion
+	| anOldContainer |
+	anOldContainer := container.
+	container := aRegion.
+	(OPUMLToOneLink on: self identity slot: #container:)
+		oppositeToMany: #subvertexs;
+		updateFrom: anOldContainer to: container
 ]
 
 { #category : 'operations - stubs' }
@@ -79,15 +90,7 @@ OPUMLVertex >> incomingStub [
 { #category : 'accessing' }
 OPUMLVertex >> incomings [
 	"Specifies the Transitions entering this Vertex."
-	^ incomings ifNil: [ incomings := OPUMLToManyLinks on: self identity opposite: #target: ]
-]
-
-{ #category : 'accessing' }
-OPUMLVertex >> incomings: aTransition [
-	"Specifies the Transitions entering this Vertex."
-	self incomings
-		removeAll;
-		addAll: aTransition
+	^ self basicIncomings asArray
 ]
 
 { #category : 'initialization' }
@@ -164,11 +167,6 @@ OPUMLVertex >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLVertex >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations - stubs' }
 OPUMLVertex >> outgoingStub [
 	"Derivation for Vertex::/outgoing"
@@ -182,25 +180,23 @@ OPUMLVertex >> outgoingStub [
 { #category : 'accessing' }
 OPUMLVertex >> outgoings [
 	"Specifies the Transitions departing from this Vertex."
-	^ outgoings ifNil: [ outgoings := OPUMLToManyLinks on: self identity opposite: #source: ]
+	^ self basicOutgoings asArray
 ]
 
 { #category : 'accessing' }
-OPUMLVertex >> outgoings: aTransition [
-	"Specifies the Transitions departing from this Vertex."
-	self outgoings
-		removeAll;
-		addAll: aTransition
+OPUMLVertex >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLVertex >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLVertex >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

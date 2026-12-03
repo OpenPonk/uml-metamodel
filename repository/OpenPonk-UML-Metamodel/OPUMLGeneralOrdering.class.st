@@ -22,11 +22,12 @@ OPUMLGeneralOrdering >> after [
 { #category : 'accessing' }
 OPUMLGeneralOrdering >> after: anOccurrenceSpecification [
 	"The OccurrenceSpecification referenced comes after the OccurrenceSpecification referenced by before."
-	after := OPUMLToOneLink
-		on: self identity
-		update: #toBefores
-		from: after
-		to: anOccurrenceSpecification
+	| anOldAfter |
+	anOldAfter := after.
+	after := anOccurrenceSpecification.
+	(OPUMLToOneLink on: self identity slot: #after:)
+		oppositeToMany: #toBefores;
+		updateFrom: anOldAfter to: after
 ]
 
 { #category : 'accessing' }
@@ -38,11 +39,12 @@ OPUMLGeneralOrdering >> before [
 { #category : 'accessing' }
 OPUMLGeneralOrdering >> before: anOccurrenceSpecification [
 	"The OccurrenceSpecification referenced comes before the OccurrenceSpecification referenced by after."
-	before := OPUMLToOneLink
-		on: self identity
-		update: #toAfters
-		from: before
-		to: anOccurrenceSpecification
+	| anOldBefore |
+	anOldBefore := before.
+	before := anOccurrenceSpecification.
+	(OPUMLToOneLink on: self identity slot: #before:)
+		oppositeToMany: #toAfters;
+		updateFrom: anOldBefore to: before
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -93,19 +95,20 @@ OPUMLGeneralOrdering >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLGeneralOrdering >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLGeneralOrdering >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLGeneralOrdering >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLGeneralOrdering >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

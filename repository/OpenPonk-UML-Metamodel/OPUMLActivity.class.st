@@ -31,12 +31,9 @@ OPUMLActivity >> allParents [
 
 { #category : 'accessing - Classifier' }
 OPUMLActivity >> attributes [
-	^ (sharedGeneralizations at: #Classifier) attributes
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLActivity >> attributes: aProperty [
-	(sharedGeneralizations at: #Classifier) attributes: aProperty
+	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - BehavioredClassifier' }
@@ -74,23 +71,16 @@ OPUMLActivity >> context [
 	^ (sharedGeneralizations at: #Behavior) context
 ]
 
-{ #category : 'accessing - Behavior' }
-OPUMLActivity >> context: aBehavioredClassifier [
-	(sharedGeneralizations at: #Behavior) context: aBehavioredClassifier
-]
-
 { #category : 'accessing' }
 OPUMLActivity >> edges [
 	"ActivityEdges expressing flow between the nodes of the Activity."
-	^ edges ifNil: [ edges := OPUMLToManyLinks on: self identity opposite: #activity: ]
+	^ edges ifNil: [ edges := (OPUMLToManyLinks on: self identity opposite: #activity:) slotSelector: #edges; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLActivity >> edges: anActivityEdge [
 	"ActivityEdges expressing flow between the nodes of the Activity."
-	self edges
-		removeAll;
-		addAll: anActivityEdge
+	self edges replaceAllWith: anActivityEdge
 ]
 
 { #category : 'accessing - Namespace' }
@@ -108,19 +98,17 @@ OPUMLActivity >> extensions [
 	^ (sharedGeneralizations at: #Class) extensions
 ]
 
-{ #category : 'accessing - Class' }
-OPUMLActivity >> extensions: anExtension [
-	(sharedGeneralizations at: #Class) extensions: anExtension
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLActivity >> features [
-	^ (sharedGeneralizations at: #Classifier) features
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLActivity >> features: aFeature [
-	(sharedGeneralizations at: #Classifier) features: aFeature
+	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity features ].
+	collectedElements := OrderedCollection new.
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - Classifier' }
@@ -143,23 +131,16 @@ OPUMLActivity >> generals [
 	^ (sharedGeneralizations at: #Classifier) generals
 ]
 
-{ #category : 'accessing - Classifier' }
-OPUMLActivity >> generals: aClassifier [
-	(sharedGeneralizations at: #Classifier) generals: aClassifier
-]
-
 { #category : 'accessing' }
 OPUMLActivity >> groups [
 	"Top-level ActivityGroups in the Activity."
-	^ groups ifNil: [ groups := OPUMLToManyLinks on: self identity opposite: #inActivity: ]
+	^ groups ifNil: [ groups := (OPUMLToManyLinks on: self identity opposite: #inActivity:) slotSelector: #groups; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLActivity >> groups: anActivityGroup [
 	"Top-level ActivityGroups in the Activity."
-	self groups
-		removeAll;
-		addAll: anActivityGroup
+	self groups replaceAllWith: anActivityGroup
 ]
 
 { #category : 'accessing - Namespace' }
@@ -167,19 +148,9 @@ OPUMLActivity >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLActivity >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'accessing - Classifier' }
 OPUMLActivity >> inheritedMembers [
 	^ (sharedGeneralizations at: #Classifier) inheritedMembers
-]
-
-{ #category : 'accessing - Classifier' }
-OPUMLActivity >> inheritedMembers: aNamedElement [
-	(sharedGeneralizations at: #Classifier) inheritedMembers: aNamedElement
 ]
 
 { #category : 'initialization' }
@@ -293,12 +264,24 @@ OPUMLActivity >> isSingleExecution: aBoolean [
 
 { #category : 'accessing - Namespace' }
 OPUMLActivity >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLActivity >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -326,11 +309,6 @@ OPUMLActivity >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivity >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Class' }
 OPUMLActivity >> nestedClassifiers [
 	^ (sharedGeneralizations at: #Class) nestedClassifiers
@@ -344,15 +322,13 @@ OPUMLActivity >> nestedClassifiers: aClassifier [
 { #category : 'accessing' }
 OPUMLActivity >> nodes [
 	"ActivityNodes coordinated by the Activity."
-	^ nodes ifNil: [ nodes := OPUMLToManyLinks on: self identity opposite: #activity: ]
+	^ nodes ifNil: [ nodes := (OPUMLToManyLinks on: self identity opposite: #activity:) slotSelector: #nodes; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLActivity >> nodes: anActivityNode [
 	"ActivityNodes coordinated by the Activity."
-	self nodes
-		removeAll;
-		addAll: anActivityNode
+	self nodes replaceAllWith: anActivityNode
 ]
 
 { #category : 'accessing - Class' }
@@ -385,14 +361,57 @@ OPUMLActivity >> ownedConnectors: aConnector [
 	(sharedGeneralizations at: #StructuredClassifier) ownedConnectors: aConnector
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLActivity >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLActivity >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self edges do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self groups do: [ :each | collectedElements addIfNotPresent: each ].
+	self interfaceRealizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self nodes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLActivity >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLActivity >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self nestedClassifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedAttributes do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedBehaviors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedConnectors do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedOperations do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedReceptions do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self variables do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Class' }
@@ -428,11 +447,6 @@ OPUMLActivity >> ownedParameters: aParameter [
 { #category : 'accessing - EncapsulatedClassifier' }
 OPUMLActivity >> ownedPorts [
 	^ (sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts
-]
-
-{ #category : 'accessing - EncapsulatedClassifier' }
-OPUMLActivity >> ownedPorts: aPort [
-	(sharedGeneralizations at: #EncapsulatedClassifier) ownedPorts: aPort
 ]
 
 { #category : 'accessing - Class' }
@@ -513,23 +527,18 @@ OPUMLActivity >> parents [
 { #category : 'accessing' }
 OPUMLActivity >> partitions [
 	"Top-level ActivityPartitions in the Activity."
-	^ partitions ifNil: [ partitions := OrderedCollection new ]
+	^ partitions ifNil: [ partitions := (OPUMLToManyLinks on: self identity) supersetSelectors: #( #groups ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLActivity >> partitions: anActivityPartition [
 	"Top-level ActivityPartitions in the Activity."
-	partitions := anActivityPartition
+	self partitions replaceAllWith: anActivityPartition
 ]
 
 { #category : 'accessing - StructuredClassifier' }
 OPUMLActivity >> parts [
 	^ (sharedGeneralizations at: #StructuredClassifier) parts
-]
-
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLActivity >> parts: aProperty [
-	(sharedGeneralizations at: #StructuredClassifier) parts: aProperty
 ]
 
 { #category : 'accessing - Behavior' }
@@ -567,11 +576,6 @@ OPUMLActivity >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivity >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Behavior' }
 OPUMLActivity >> redefinedBehaviors [
 	^ (sharedGeneralizations at: #Behavior) redefinedBehaviors
@@ -594,22 +598,16 @@ OPUMLActivity >> redefinedClassifiers: aClassifier [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLActivity >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActivity >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLActivity >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActivity >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self context ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - Classifier' }
@@ -624,12 +622,9 @@ OPUMLActivity >> representation: aCollaborationUse [
 
 { #category : 'accessing - StructuredClassifier' }
 OPUMLActivity >> roles [
-	^ (sharedGeneralizations at: #StructuredClassifier) roles
-]
-
-{ #category : 'accessing - StructuredClassifier' }
-OPUMLActivity >> roles: aConnectableElement [
-	(sharedGeneralizations at: #StructuredClassifier) roles: aConnectableElement
+	"The roles that instances may play in this StructuredClassifier."
+	self == self identity ifFalse: [ ^ self identity roles ].
+	^ self ownedAttributes asArray
 ]
 
 { #category : 'accessing - Behavior' }
@@ -645,15 +640,25 @@ OPUMLActivity >> specification: aBehavioralFeature [
 { #category : 'accessing' }
 OPUMLActivity >> structuredNodes [
 	"Top-level StructuredActivityNodes in the Activity."
-	^ structuredNodes ifNil: [ structuredNodes := OPUMLToManyLinks on: self identity opposite: #activity: ]
+	^ structuredNodes ifNil: [ structuredNodes := (OPUMLToManyLinks on: self identity opposite: #activity:) slotSelector: #structuredNodes; beComposite; supersetSelectors: #( #groups #nodes ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLActivity >> structuredNodes: aStructuredActivityNode [
 	"Top-level StructuredActivityNodes in the Activity."
-	self structuredNodes
-		removeAll;
-		addAll: aStructuredActivityNode
+	self structuredNodes replaceAllWith: aStructuredActivityNode
+]
+
+{ #category : 'subsetting' }
+OPUMLActivity >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #groups ifTrue: [ ^ #( #partitions #structuredNodes ) ].
+	aSlotSelector == #nodes ifTrue: [ ^ #( #structuredNodes ) ].
+	aSlotSelector == #ownedBehaviors ifTrue: [ ^ #( #classifierBehavior: ) ].
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #postconditions #preconditions ) ].
+	aSlotSelector == #redefinedClassifiers ifTrue: [ ^ #( #redefinedBehaviors ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Classifier' }
@@ -669,11 +674,6 @@ OPUMLActivity >> substitutions: aSubstitution [
 { #category : 'accessing - Class' }
 OPUMLActivity >> superClasses [
 	^ (sharedGeneralizations at: #Class) superClasses
-]
-
-{ #category : 'accessing - Class' }
-OPUMLActivity >> superClasses: aClass [
-	(sharedGeneralizations at: #Class) superClasses: aClass
 ]
 
 { #category : 'accessing - TemplateableElement' }
@@ -709,15 +709,13 @@ OPUMLActivity >> useCases: anUseCase [
 { #category : 'accessing' }
 OPUMLActivity >> variables [
 	"Top-level Variables defined by the Activity."
-	^ variables ifNil: [ variables := OPUMLToManyLinks on: self identity opposite: #activityScope: ]
+	^ variables ifNil: [ variables := (OPUMLToManyLinks on: self identity opposite: #activityScope:) slotSelector: #variables; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLActivity >> variables: aVariable [
 	"Top-level Variables defined by the Activity."
-	self variables
-		removeAll;
-		addAll: aVariable
+	self variables replaceAllWith: aVariable
 ]
 
 { #category : 'accessing - PackageableElement' }

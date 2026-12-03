@@ -6,21 +6,17 @@ Class {
 	#superclass : 'OPUMLElement',
 	#instVars : [
 		'collaborationUses',
-		'inheritedMembers',
-		'features',
-		'attributes',
-		'powertypeExtents',
-		'ownedUseCases',
-		'ownedTemplateSignature',
-		'templateParameter',
+		'generalizations',
+		'isAbstract',
 		'isFinalSpecialization',
-		'generals',
+		'ownedTemplateSignature',
+		'ownedUseCases',
+		'powertypeExtents',
+		'redefinedClassifiers',
 		'representation',
 		'substitutions',
-		'useCases',
-		'isAbstract',
-		'generalizations',
-		'redefinedClassifiers'
+		'templateParameter',
+		'useCases'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Classification',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -36,9 +32,6 @@ OPUMLClassifier >> allAttributes [
 	| allAttributes |
 	allAttributes := OrderedCollection new.
 	allAttributes addAll: self attributes.
-	sharedGeneralizations
-		at: #Class
-		ifPresent: [ :cls | allAttributes addAll: cls ownedAttributes ].
 	self parents do: [ :each | allAttributes addAll: each allAttributes ].
 	^ (allAttributes collect: [ :each | each -> 1 ]) asOrderedDictionary keys
 
@@ -120,13 +113,8 @@ OPUMLClassifier >> allUsedInterfacesStub [
 { #category : 'accessing' }
 OPUMLClassifier >> attributes [
 	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
-	^ attributes ifNil: [ attributes := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLClassifier >> attributes: aProperty [
-	"All of the Properties that are direct (i.e., not inherited or imported) attributes of the Classifier."
-	attributes := aProperty
+	self == self identity ifFalse: [ ^ self identity attributes ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -142,13 +130,13 @@ OPUMLClassifier >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLClassifier >> collaborationUses [
 	"The CollaborationUses owned by the Classifier."
-	^ collaborationUses ifNil: [ collaborationUses := OrderedCollection new ]
+	^ collaborationUses ifNil: [ collaborationUses := (OPUMLToManyLinks on: self identity) slotSelector: #collaborationUses; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> collaborationUses: aCollaborationUse [
 	"The CollaborationUses owned by the Classifier."
-	collaborationUses := aCollaborationUse
+	self collaborationUses replaceAllWith: aCollaborationUse
 ]
 
 { #category : 'operations - stubs' }
@@ -203,15 +191,8 @@ OPUMLClassifier >> elementImports: anElementImport [
 { #category : 'accessing' }
 OPUMLClassifier >> features [
 	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
-	^ features ifNil: [ features := OPUMLToManyLinks on: self identity opposite: #featuringClassifier: ]
-]
-
-{ #category : 'accessing' }
-OPUMLClassifier >> features: aFeature [
-	"Specifies each Feature directly defined in the classifier. Note that there may be members of the Classifier that are of the type Feature but are not included, e.g., inherited features."
-	self features
-		removeAll;
-		addAll: aFeature
+	self == self identity ifFalse: [ ^ self identity features ].
+	^ #(  )
 ]
 
 { #category : 'operations' }
@@ -237,27 +218,23 @@ OPUMLClassifier >> generalStub [
 { #category : 'accessing' }
 OPUMLClassifier >> generalizations [
 	"The Generalization relationships for this Classifier. These Generalizations navigate to more general Classifiers in the generalization hierarchy."
-	^ generalizations ifNil: [ generalizations := OPUMLToManyLinks on: self identity opposite: #specific: ]
+	^ generalizations ifNil: [ generalizations := (OPUMLToManyLinks on: self identity opposite: #specific:) slotSelector: #generalizations; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> generalizations: aGeneralization [
 	"The Generalization relationships for this Classifier. These Generalizations navigate to more general Classifiers in the generalization hierarchy."
-	self generalizations
-		removeAll;
-		addAll: aGeneralization
+	self generalizations replaceAllWith: aGeneralization
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> generals [
 	"The generalizing Classifiers for this Classifier."
-	^ generals ifNil: [ generals := OrderedCollection new ]
-]
 
-{ #category : 'accessing' }
-OPUMLClassifier >> generals: aClassifier [
-	"The generalizing Classifiers for this Classifier."
-	generals := aClassifier
+	| result |
+	result := OrderedCollection new.
+	self generalizations do: [ :each | each general ifNotNil: [ :generalClassifier | result addIfNotPresent: generalClassifier ] ].
+	^ result asArray
 ]
 
 { #category : 'operations - stubs' }
@@ -274,11 +251,6 @@ OPUMLClassifier >> hasVisibilityOfStub [
 { #category : 'accessing - Namespace' }
 OPUMLClassifier >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLClassifier >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
 ]
 
 { #category : 'operations - stubs' }
@@ -319,13 +291,7 @@ OPUMLClassifier >> inheritedMemberStub [
 { #category : 'accessing' }
 OPUMLClassifier >> inheritedMembers [
 	"All elements inherited by this Classifier from its general Classifiers."
-	^ inheritedMembers ifNil: [ inheritedMembers := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLClassifier >> inheritedMembers: aNamedElement [
-	"All elements inherited by this Classifier from its general Classifiers."
-	inheritedMembers := aNamedElement
+	^ #(  )
 ]
 
 { #category : 'initialization' }
@@ -416,12 +382,15 @@ OPUMLClassifier >> maySpecializeTypeStub [
 
 { #category : 'accessing - Namespace' }
 OPUMLClassifier >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLClassifier >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self inheritedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -449,19 +418,35 @@ OPUMLClassifier >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLClassifier >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLClassifier >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self collaborationUses do: [ :each | collectedElements addIfNotPresent: each ].
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalizations do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self substitutions do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLClassifier >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLClassifier >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedUseCases do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -483,27 +468,25 @@ OPUMLClassifier >> ownedTemplateSignature [
 { #category : 'accessing' }
 OPUMLClassifier >> ownedTemplateSignature: aRedefinableTemplateSignature [
 	"The optional RedefinableTemplateSignature specifying the formal template parameters."
-	|anOldOwnedTemplateSignature|
+	| anOldOwnedTemplateSignature |
 	anOldOwnedTemplateSignature := ownedTemplateSignature.
 	ownedTemplateSignature := aRedefinableTemplateSignature.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #ownedTemplateSignature
-		otherSelector: #classifier
-		updateFrom: anOldOwnedTemplateSignature
-		to: ownedTemplateSignature
+	(OPUMLToOneLink on: self identity slot: #ownedTemplateSignature:)
+		oppositeToOne: #classifier:;
+		beComposite;
+		updateFrom: anOldOwnedTemplateSignature to: ownedTemplateSignature
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> ownedUseCases [
 	"The UseCases owned by this classifier."
-	^ ownedUseCases ifNil: [ ownedUseCases := OrderedCollection new ]
+	^ ownedUseCases ifNil: [ ownedUseCases := (OPUMLToManyLinks on: self identity) slotSelector: #ownedUseCases; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> ownedUseCases: anUseCase [
 	"The UseCases owned by this classifier."
-	ownedUseCases := anUseCase
+	self ownedUseCases replaceAllWith: anUseCase
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -542,7 +525,7 @@ OPUMLClassifier >> parents [
 	
 	"{OCL} result = (generalization.general->asSet())"
 	
-	^ (self generalizations collect: #general) asSet
+	^ (self generalizations select: [ :each | each general isNotNil ] thenCollect: #general) asSet
 
 ]
 
@@ -565,9 +548,7 @@ OPUMLClassifier >> powertypeExtents [
 { #category : 'accessing' }
 OPUMLClassifier >> powertypeExtents: aGeneralizationSet [
 	"The GeneralizationSet of which this Classifier is a power type."
-	self powertypeExtents
-		removeAll;
-		addAll: aGeneralizationSet
+	self powertypeExtents replaceAllWith: aGeneralizationSet
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -575,41 +556,30 @@ OPUMLClassifier >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLClassifier >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLClassifier >> redefinedClassifiers [
 	"The Classifiers redefined by this Classifier."
-	^ redefinedClassifiers ifNil: [ redefinedClassifiers := OrderedCollection new ]
+	^ redefinedClassifiers ifNil: [ redefinedClassifiers := (OPUMLToManyLinks on: self identity) slotSelector: #redefinedClassifiers; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> redefinedClassifiers: aClassifier [
 	"The Classifiers redefined by this Classifier."
-	redefinedClassifiers := aClassifier
+	self redefinedClassifiers replaceAllWith: aClassifier
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLClassifier >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLClassifier >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedClassifiers asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLClassifier >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLClassifier >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -621,21 +591,31 @@ OPUMLClassifier >> representation [
 { #category : 'accessing' }
 OPUMLClassifier >> representation: aCollaborationUse [
 	"A CollaborationUse which indicates the Collaboration that represents this Classifier."
-	representation := aCollaborationUse
+	| anOldRepresentation |
+	anOldRepresentation := representation.
+	representation := aCollaborationUse.
+	(OPUMLToOneLink on: self identity slot: #representation:)
+		supersetSelectors: #( #collaborationUses );
+		updateFrom: anOldRepresentation to: representation
+]
+
+{ #category : 'subsetting' }
+OPUMLClassifier >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #collaborationUses ifTrue: [ ^ #( #representation: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> substitutions [
 	"The Substitutions owned by this Classifier."
-	^ substitutions ifNil: [ substitutions := OPUMLToManyLinks on: self identity opposite: #substitutingClassifier: ]
+	^ substitutions ifNil: [ substitutions := (OPUMLToManyLinks on: self identity opposite: #substitutingClassifier:) slotSelector: #substitutions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLClassifier >> substitutions: aSubstitution [
 	"The Substitutions owned by this Classifier."
-	self substitutions
-		removeAll;
-		addAll: aSubstitution
+	self substitutions replaceAllWith: aSubstitution
 ]
 
 { #category : 'accessing - TemplateableElement' }
@@ -657,15 +637,12 @@ OPUMLClassifier >> templateParameter [
 { #category : 'accessing' }
 OPUMLClassifier >> templateParameter: aClassifierTemplateParameter [
 	"TheClassifierTemplateParameter that exposes this element as a formal parameter."
-	|anOldTemplateParameter|
+	| anOldTemplateParameter |
 	anOldTemplateParameter := templateParameter.
 	templateParameter := aClassifierTemplateParameter.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #templateParameter
-		otherSelector: #parameteredElement
-		updateFrom: anOldTemplateParameter
-		to: templateParameter
+	(OPUMLToOneLink on: self identity slot: #templateParameter:)
+		oppositeToOne: #parameteredElement:;
+		updateFrom: anOldTemplateParameter to: templateParameter
 ]
 
 { #category : 'accessing' }
@@ -677,9 +654,7 @@ OPUMLClassifier >> useCases [
 { #category : 'accessing' }
 OPUMLClassifier >> useCases: anUseCase [
 	"The set of UseCases for which this Classifier is the subject."
-	self useCases
-		removeAll;
-		addAll: anUseCase
+	self useCases replaceAllWith: anUseCase
 ]
 
 { #category : 'accessing - PackageableElement' }

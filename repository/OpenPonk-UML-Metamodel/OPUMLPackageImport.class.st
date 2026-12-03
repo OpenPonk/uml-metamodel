@@ -35,11 +35,12 @@ OPUMLPackageImport >> importingNamespace [
 { #category : 'accessing' }
 OPUMLPackageImport >> importingNamespace: aNamespace [
 	"Specifies the Namespace that imports the members from a Package."
-	importingNamespace := OPUMLToOneLink
-		on: self identity
-		update: #packageImports
-		from: importingNamespace
-		to: aNamespace
+	| anOldImportingNamespace |
+	anOldImportingNamespace := importingNamespace.
+	importingNamespace := aNamespace.
+	(OPUMLToOneLink on: self identity slot: #importingNamespace:)
+		oppositeToMany: #packageImports;
+		updateFrom: anOldImportingNamespace to: importingNamespace
 ]
 
 { #category : 'initialization' }
@@ -58,32 +59,27 @@ OPUMLPackageImport >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Relationship' }
 OPUMLPackageImport >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLPackageImport >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self importedPackage ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self importingNamespace ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLPackageImport >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLPackageImport >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self importingNamespace ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLPackageImport >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLPackageImport >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self importedPackage ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }

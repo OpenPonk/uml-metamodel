@@ -5,22 +5,20 @@ Class {
 	#name : 'OPUMLProperty',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'defaultValue',
-		'datatype',
-		'isDerivedUnion',
 		'aggregation',
-		'redefinedProperties',
-		'isDerived',
+		'association',
 		'associationEnd',
-		'owningAssociation',
-		'isID',
-		'isComposite',
-		'opposite',
 		'owningClass',
+		'datatype',
+		'defaultValue',
 		'interface',
-		'subsettedProperties',
+		'isDerived',
+		'isDerivedUnion',
+		'isID',
+		'owningAssociation',
 		'qualifiers',
-		'association'
+		'redefinedProperties',
+		'subsettedProperties'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Classification',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -48,11 +46,12 @@ OPUMLProperty >> association [
 { #category : 'accessing' }
 OPUMLProperty >> association: anAssociation [
 	"The Association of which this Property is a member, if any."
-	association := OPUMLToOneLink
-		on: self identity
-		update: #memberEnds
-		from: association
-		to: anAssociation
+	| anOldAssociation |
+	anOldAssociation := association.
+	association := anAssociation.
+	(OPUMLToOneLink on: self identity slot: #association:)
+		oppositeToMany: #memberEnds;
+		updateFrom: anOldAssociation to: association
 ]
 
 { #category : 'accessing' }
@@ -64,11 +63,17 @@ OPUMLProperty >> associationEnd [
 { #category : 'accessing' }
 OPUMLProperty >> associationEnd: aProperty [
 	"Designates the optional association end that owns a qualifier attribute."
-	associationEnd := OPUMLToOneLink
-		on: self identity
-		update: #qualifiers
-		from: associationEnd
-		to: aProperty
+	| anOldAssociationEnd |
+	anOldAssociationEnd := associationEnd.
+	associationEnd := aProperty.
+	(OPUMLToOneLink on: self identity slot: #associationEnd:)
+		oppositeToMany: #qualifiers;
+		updateFrom: anOldAssociationEnd to: associationEnd
+]
+
+{ #category : 'private - ConnectableElement' }
+OPUMLProperty >> basicEnds [
+	^ (sharedGeneralizations at: #ConnectableElement) basicEnds
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -90,11 +95,12 @@ OPUMLProperty >> datatype [
 { #category : 'accessing' }
 OPUMLProperty >> datatype: aDataType [
 	"The DataType that owns this Property, if any."
-	datatype := OPUMLToOneLink
-		on: self identity
-		update: #ownedAttributes
-		from: datatype
-		to: aDataType
+	| anOldDatatype |
+	anOldDatatype := datatype.
+	datatype := aDataType.
+	(OPUMLToOneLink on: self identity slot: #datatype:)
+		oppositeToMany: #ownedAttributes;
+		updateFrom: anOldDatatype to: datatype
 ]
 
 { #category : 'accessing' }
@@ -106,17 +112,17 @@ OPUMLProperty >> defaultValue [
 { #category : 'accessing' }
 OPUMLProperty >> defaultValue: aValueSpecification [
 	"A ValueSpecification that is evaluated to give a default value for the Property when an instance of the owning Classifier is instantiated."
-	defaultValue := aValueSpecification
+	| anOldDefaultValue |
+	anOldDefaultValue := defaultValue.
+	defaultValue := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #defaultValue:)
+		beComposite;
+		updateFrom: anOldDefaultValue to: defaultValue
 ]
 
 { #category : 'accessing - DeploymentTarget' }
 OPUMLProperty >> deployedElements [
 	^ (sharedGeneralizations at: #DeploymentTarget) deployedElements
-]
-
-{ #category : 'accessing - DeploymentTarget' }
-OPUMLProperty >> deployedElements: aPackageableElement [
-	(sharedGeneralizations at: #DeploymentTarget) deployedElements: aPackageableElement
 ]
 
 { #category : 'accessing - DeploymentTarget' }
@@ -134,19 +140,14 @@ OPUMLProperty >> ends [
 	^ (sharedGeneralizations at: #ConnectableElement) ends
 ]
 
-{ #category : 'accessing - ConnectableElement' }
-OPUMLProperty >> ends: aConnectorEnd [
-	(sharedGeneralizations at: #ConnectableElement) ends: aConnectorEnd
-]
-
 { #category : 'accessing - Feature' }
 OPUMLProperty >> featuringClassifier [
-	^ (sharedGeneralizations at: #Feature) featuringClassifier
-]
-
-{ #category : 'accessing - Feature' }
-OPUMLProperty >> featuringClassifier: aClassifier [
-	(sharedGeneralizations at: #Feature) featuringClassifier: aClassifier
+	"The Classifiers that have this Feature as a feature."
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	self datatype ifNotNil: [ :eachElement | ^ eachElement ].
+	self interface ifNotNil: [ :eachElement | ^ eachElement ].
+	self owningAssociation ifNotNil: [ :eachElement | ^ eachElement ].
+	^ self owningClass
 ]
 
 { #category : 'initialization' }
@@ -181,11 +182,12 @@ OPUMLProperty >> interface [
 { #category : 'accessing' }
 OPUMLProperty >> interface: anInterface [
 	"The Interface that owns this Property, if any."
-	interface := OPUMLToOneLink
-		on: self identity
-		update: #ownedAttributes
-		from: interface
-		to: anInterface
+	| anOldInterface |
+	anOldInterface := interface.
+	interface := anInterface.
+	(OPUMLToOneLink on: self identity slot: #interface:)
+		oppositeToMany: #ownedAttributes;
+		updateFrom: anOldInterface to: interface
 ]
 
 { #category : 'operations - stubs' }
@@ -217,12 +219,6 @@ OPUMLProperty >> isComposite [
 	
 	^ self aggregation = OPUMLAggregationKind composite
 
-]
-
-{ #category : 'accessing' }
-OPUMLProperty >> isComposite: aBoolean [
-	"If isComposite is true, the object containing the attribute is a container for the object or value contained in the attribute. This is a derived value, indicating whether the aggregation of the Property is composite or not."
-	isComposite := aBoolean
 ]
 
 { #category : 'operations - stubs' }
@@ -366,11 +362,6 @@ OPUMLProperty >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLProperty >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLProperty >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -411,11 +402,6 @@ OPUMLProperty >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLProperty >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations' }
 OPUMLProperty >> opposite [
 	"If this property is a memberEnd of a binary association, then opposite gives the other end."
@@ -429,12 +415,6 @@ endif)"
 
 	(association isNotNil and: [ association memberEnds size = 2 ]) ifFalse: [ ^ nil ].
 	^ association memberEnds detect: [ :each | each ~= self ]
-]
-
-{ #category : 'accessing' }
-OPUMLProperty >> opposite: aProperty [
-	"In the case where the Property is one end of a binary association this gives the other end."
-	opposite := aProperty
 ]
 
 { #category : 'operations - stubs' }
@@ -453,6 +433,22 @@ endif)"
 ]
 
 { #category : 'accessing' }
+OPUMLProperty >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self defaultValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self deployments do: [ :each | collectedElements addIfNotPresent: each ].
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self qualifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
+]
+
+{ #category : 'accessing' }
 OPUMLProperty >> owningAssociation [
 	"The owning association of this property, if any."
 	^ owningAssociation
@@ -461,11 +457,13 @@ OPUMLProperty >> owningAssociation [
 { #category : 'accessing' }
 OPUMLProperty >> owningAssociation: anAssociation [
 	"The owning association of this property, if any."
-	owningAssociation := OPUMLToOneLink
-		on: self identity
-		update: #ownedEnds
-		from: owningAssociation
-		to: anAssociation
+	| anOldOwningAssociation |
+	anOldOwningAssociation := owningAssociation.
+	owningAssociation := anAssociation.
+	(OPUMLToOneLink on: self identity slot: #owningAssociation:)
+		oppositeToMany: #ownedEnds;
+		supersetSelectors: #( #association: );
+		updateFrom: anOldOwningAssociation to: owningAssociation
 ]
 
 { #category : 'accessing' }
@@ -477,11 +475,12 @@ OPUMLProperty >> owningClass [
 { #category : 'accessing' }
 OPUMLProperty >> owningClass: aClass [
 	"The Class that owns this Property, if any."
-	owningClass := OPUMLToOneLink
-		on: self identity
-		update: #ownedAttributes
-		from: owningClass
-		to: aClass
+	| anOldOwningClass |
+	anOldOwningClass := owningClass.
+	owningClass := aClass.
+	(OPUMLToOneLink on: self identity slot: #owningClass:)
+		oppositeToMany: #ownedAttributes;
+		updateFrom: anOldOwningClass to: owningClass
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -511,55 +510,55 @@ OPUMLProperty >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLProperty >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLProperty >> qualifiers [
 	"An optional list of ordered qualifier attributes for the end."
-	^ qualifiers ifNil: [ qualifiers := OPUMLToManyLinks on: self identity opposite: #associationEnd: ]
+	^ qualifiers ifNil: [ qualifiers := (OPUMLToManyLinks on: self identity opposite: #associationEnd:) slotSelector: #qualifiers; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLProperty >> qualifiers: aProperty [
 	"An optional list of ordered qualifier attributes for the end."
-	self qualifiers
-		removeAll;
-		addAll: aProperty
+	self qualifiers replaceAllWith: aProperty
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLProperty >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLProperty >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedProperties asArray
 ]
 
 { #category : 'accessing' }
 OPUMLProperty >> redefinedProperties [
 	"The properties that are redefined by this property, if any."
-	^ redefinedProperties ifNil: [ redefinedProperties := OrderedCollection new ]
+	^ redefinedProperties ifNil: [ redefinedProperties := (OPUMLToManyLinks on: self identity) slotSelector: #redefinedProperties; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLProperty >> redefinedProperties: aProperty [
 	"The properties that are redefined by this property, if any."
-	redefinedProperties := aProperty
+	self redefinedProperties replaceAllWith: aProperty
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLProperty >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
+	"The contexts that this element may be redefined from."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	collectedElements := OrderedCollection new.
+	self datatype ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self interface ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self owningAssociation ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self owningClass ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
-{ #category : 'accessing - RedefinableElement' }
-OPUMLProperty >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+{ #category : 'subsetting' }
+OPUMLProperty >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #association: ifTrue: [ ^ #( #owningAssociation: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -614,11 +613,6 @@ OPUMLProperty >> type: aType [
 { #category : 'operations - MultiplicityElement' }
 OPUMLProperty >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLProperty >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

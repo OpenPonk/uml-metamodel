@@ -39,11 +39,6 @@ OPUMLReadLinkObjectEndQualifierAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLReadLinkObjectEndQualifierAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing - ExecutableNode' }
 OPUMLReadLinkObjectEndQualifierAction >> handlers [
 	^ (sharedGeneralizations at: #ExecutableNode) handlers
@@ -56,12 +51,14 @@ OPUMLReadLinkObjectEndQualifierAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLReadLinkObjectEndQualifierAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLReadLinkObjectEndQualifierAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -123,12 +120,9 @@ OPUMLReadLinkObjectEndQualifierAction >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLReadLinkObjectEndQualifierAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLReadLinkObjectEndQualifierAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ self object ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -196,11 +190,6 @@ OPUMLReadLinkObjectEndQualifierAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLReadLinkObjectEndQualifierAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLReadLinkObjectEndQualifierAction >> object [
 	"The InputPin from which the link object is obtained."
@@ -210,7 +199,12 @@ OPUMLReadLinkObjectEndQualifierAction >> object [
 { #category : 'accessing' }
 OPUMLReadLinkObjectEndQualifierAction >> object: anInputPin [
 	"The InputPin from which the link object is obtained."
-	object := anInputPin
+	| anOldObject |
+	anOldObject := object.
+	object := anInputPin.
+	(OPUMLToOneLink on: self identity slot: #object:)
+		beComposite;
+		updateFrom: anOldObject to: object
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -225,22 +219,30 @@ OPUMLReadLinkObjectEndQualifierAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLReadLinkObjectEndQualifierAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ self result ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLReadLinkObjectEndQualifierAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLReadLinkObjectEndQualifierAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self object ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self result ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLReadLinkObjectEndQualifierAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLReadLinkObjectEndQualifierAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -257,12 +259,9 @@ OPUMLReadLinkObjectEndQualifierAction >> qualifier: aProperty [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLReadLinkObjectEndQualifierAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLReadLinkObjectEndQualifierAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -277,12 +276,9 @@ OPUMLReadLinkObjectEndQualifierAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLReadLinkObjectEndQualifierAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLReadLinkObjectEndQualifierAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -294,7 +290,12 @@ OPUMLReadLinkObjectEndQualifierAction >> result [
 { #category : 'accessing' }
 OPUMLReadLinkObjectEndQualifierAction >> result: anOutputPin [
 	"The OutputPin where the result value is placed."
-	result := anOutputPin
+	| anOldResult |
+	anOldResult := result.
+	result := anOutputPin.
+	(OPUMLToOneLink on: self identity slot: #result:)
+		beComposite;
+		updateFrom: anOldResult to: result
 ]
 
 { #category : 'accessing - NamedElement' }

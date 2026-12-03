@@ -35,12 +35,14 @@ OPUMLExpansionNode >> clientDependencies: aDependency [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLExpansionNode >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLExpansionNode >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -155,11 +157,6 @@ OPUMLExpansionNode >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExpansionNode >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ObjectNode' }
 OPUMLExpansionNode >> ordering [
 	^ (sharedGeneralizations at: #ObjectNode) ordering
@@ -180,24 +177,28 @@ OPUMLExpansionNode >> outgoings: anActivityEdge [
 	(sharedGeneralizations at: #ActivityNode) outgoings: anActivityEdge
 ]
 
+{ #category : 'accessing' }
+OPUMLExpansionNode >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperBound ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLExpansionNode >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExpansionNode >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLExpansionNode >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExpansionNode >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -212,12 +213,9 @@ OPUMLExpansionNode >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLExpansionNode >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExpansionNode >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -229,11 +227,12 @@ OPUMLExpansionNode >> regionAsInput [
 { #category : 'accessing' }
 OPUMLExpansionNode >> regionAsInput: anExpansionRegion [
 	"The ExpansionRegion for which the ExpansionNode is an input."
-	regionAsInput := OPUMLToOneLink
-		on: self identity
-		update: #inputElements
-		from: regionAsInput
-		to: anExpansionRegion
+	| anOldRegionAsInput |
+	anOldRegionAsInput := regionAsInput.
+	regionAsInput := anExpansionRegion.
+	(OPUMLToOneLink on: self identity slot: #regionAsInput:)
+		oppositeToMany: #inputElements;
+		updateFrom: anOldRegionAsInput to: regionAsInput
 ]
 
 { #category : 'accessing' }
@@ -245,11 +244,12 @@ OPUMLExpansionNode >> regionAsOutput [
 { #category : 'accessing' }
 OPUMLExpansionNode >> regionAsOutput: anExpansionRegion [
 	"The ExpansionRegion for which the ExpansionNode is an output."
-	regionAsOutput := OPUMLToOneLink
-		on: self identity
-		update: #outputElements
-		from: regionAsOutput
-		to: anExpansionRegion
+	| anOldRegionAsOutput |
+	anOldRegionAsOutput := regionAsOutput.
+	regionAsOutput := anExpansionRegion.
+	(OPUMLToOneLink on: self identity slot: #regionAsOutput:)
+		oppositeToMany: #outputElements;
+		updateFrom: anOldRegionAsOutput to: regionAsOutput
 ]
 
 { #category : 'accessing - ObjectNode' }

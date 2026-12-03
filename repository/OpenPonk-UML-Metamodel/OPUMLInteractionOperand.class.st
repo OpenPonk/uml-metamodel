@@ -66,15 +66,13 @@ OPUMLInteractionOperand >> enclosingOperand: anInteractionOperand [
 { #category : 'accessing' }
 OPUMLInteractionOperand >> fragments [
 	"The fragments of the operand."
-	^ fragments ifNil: [ fragments := OPUMLToManyLinks on: self identity opposite: #enclosingOperand: ]
+	^ fragments ifNil: [ fragments := (OPUMLToManyLinks on: self identity opposite: #enclosingOperand:) slotSelector: #fragments; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteractionOperand >> fragments: anInteractionFragment [
 	"The fragments of the operand."
-	self fragments
-		removeAll;
-		addAll: anInteractionFragment
+	self fragments replaceAllWith: anInteractionFragment
 ]
 
 { #category : 'accessing - InteractionFragment' }
@@ -96,17 +94,17 @@ OPUMLInteractionOperand >> guard [
 { #category : 'accessing' }
 OPUMLInteractionOperand >> guard: anInteractionConstraint [
 	"Constraint of the operand."
-	guard := anInteractionConstraint
+	| anOldGuard |
+	anOldGuard := guard.
+	guard := anInteractionConstraint.
+	(OPUMLToOneLink on: self identity slot: #guard:)
+		beComposite;
+		updateFrom: anOldGuard to: guard
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLInteractionOperand >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLInteractionOperand >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
 ]
 
 { #category : 'initialization' }
@@ -127,12 +125,14 @@ OPUMLInteractionOperand >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Namespace' }
 OPUMLInteractionOperand >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLInteractionOperand >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self fragments do: [ :each | collectedElements addIfNotPresent: each ].
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -160,19 +160,32 @@ OPUMLInteractionOperand >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionOperand >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInteractionOperand >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self fragments do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self guard ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLInteractionOperand >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLInteractionOperand >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self fragments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -198,11 +211,6 @@ OPUMLInteractionOperand >> packageImports: aPackageImport [
 { #category : 'accessing - NamedElement' }
 OPUMLInteractionOperand >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionOperand >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

@@ -5,22 +5,17 @@ Class {
 	#name : 'OPUMLOperation',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'datatype',
-		'lower',
 		'bodyCondition',
-		'postconditions',
-		'templateParameter',
+		'owningClass',
+		'datatype',
+		'interface',
 		'isQuery',
 		'ownedParameters',
-		'isUnique',
-		'redefinedOperations',
-		'upper',
-		'owningClass',
-		'interface',
-		'type',
-		'isOrdered',
+		'postconditions',
+		'preconditions',
 		'raisedExceptions',
-		'preconditions'
+		'redefinedOperations',
+		'templateParameter'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Classification',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -36,7 +31,14 @@ OPUMLOperation >> bodyCondition [
 { #category : 'accessing' }
 OPUMLOperation >> bodyCondition: aConstraint [
 	"An optional Constraint on the result values of an invocation of this Operation."
-	bodyCondition := aConstraint
+	| anOldBodyCondition |
+	anOldBodyCondition := bodyCondition.
+	bodyCondition := aConstraint.
+	(OPUMLToOneLink on: self identity slot: #bodyCondition:)
+		beComposite;
+		beNamespaceMember;
+		supersetSelectors: #( #ownedRules );
+		updateFrom: anOldBodyCondition to: bodyCondition
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -68,11 +70,12 @@ OPUMLOperation >> datatype [
 { #category : 'accessing' }
 OPUMLOperation >> datatype: aDataType [
 	"The DataType that owns this Operation, if any."
-	datatype := OPUMLToOneLink
-		on: self identity
-		update: #ownedOperations
-		from: datatype
-		to: aDataType
+	| anOldDatatype |
+	anOldDatatype := datatype.
+	datatype := aDataType.
+	(OPUMLToOneLink on: self identity slot: #datatype:)
+		oppositeToMany: #ownedOperations;
+		updateFrom: anOldDatatype to: datatype
 ]
 
 { #category : 'accessing - Namespace' }
@@ -87,22 +90,16 @@ OPUMLOperation >> elementImports: anElementImport [
 
 { #category : 'accessing - Feature' }
 OPUMLOperation >> featuringClassifier [
-	^ (sharedGeneralizations at: #Feature) featuringClassifier
-]
-
-{ #category : 'accessing - Feature' }
-OPUMLOperation >> featuringClassifier: aClassifier [
-	(sharedGeneralizations at: #Feature) featuringClassifier: aClassifier
+	"The Classifiers that have this Feature as a feature."
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	self datatype ifNotNil: [ :eachElement | ^ eachElement ].
+	self interface ifNotNil: [ :eachElement | ^ eachElement ].
+	^ self owningClass
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLOperation >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLOperation >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
 ]
 
 { #category : 'initialization' }
@@ -135,11 +132,12 @@ OPUMLOperation >> interface [
 { #category : 'accessing' }
 OPUMLOperation >> interface: anInterface [
 	"The Interface that owns this Operation, if any."
-	interface := OPUMLToOneLink
-		on: self identity
-		update: #ownedOperations
-		from: interface
-		to: anInterface
+	| anOldInterface |
+	anOldInterface := interface.
+	interface := anInterface.
+	(OPUMLToOneLink on: self identity slot: #interface:)
+		oppositeToMany: #ownedOperations;
+		updateFrom: anOldInterface to: interface
 ]
 
 { #category : 'accessing - BehavioralFeature' }
@@ -201,13 +199,7 @@ OPUMLOperation >> isLeaf: aBoolean [
 { #category : 'accessing' }
 OPUMLOperation >> isOrdered [
 	"Specifies whether the return parameter is ordered or not, if present.  This information is derived from the return result for this Operation."
-	^ isOrdered
-]
-
-{ #category : 'accessing' }
-OPUMLOperation >> isOrdered: aBoolean [
-	"Specifies whether the return parameter is ordered or not, if present.  This information is derived from the return result for this Operation."
-	isOrdered := aBoolean
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -245,13 +237,7 @@ OPUMLOperation >> isStatic: aBoolean [
 { #category : 'accessing' }
 OPUMLOperation >> isUnique [
 	"Specifies whether the return parameter is unique or not, if present. This information is derived from the return result for this Operation."
-	^ isUnique
-]
-
-{ #category : 'accessing' }
-OPUMLOperation >> isUnique: aBoolean [
-	"Specifies whether the return parameter is unique or not, if present. This information is derived from the return result for this Operation."
-	isUnique := aBoolean
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -267,13 +253,7 @@ OPUMLOperation >> isUniqueStub [
 { #category : 'accessing' }
 OPUMLOperation >> lower [
 	"Specifies the lower multiplicity of the return parameter, if present. This information is derived from the return result for this Operation."
-	^ lower
-]
-
-{ #category : 'accessing' }
-OPUMLOperation >> lower: anInteger [
-	"Specifies the lower multiplicity of the return parameter, if present. This information is derived from the return result for this Operation."
-	lower := anInteger
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -288,12 +268,15 @@ OPUMLOperation >> lowerStub [
 
 { #category : 'accessing - Namespace' }
 OPUMLOperation >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLOperation >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - BehavioralFeature' }
@@ -331,19 +314,34 @@ OPUMLOperation >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLOperation >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLOperation >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLOperation >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLOperation >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedParameterSets do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - BehavioralFeature' }
@@ -359,15 +357,13 @@ OPUMLOperation >> ownedParameterSets: aParameterSet [
 { #category : 'accessing' }
 OPUMLOperation >> ownedParameters [
 	"The parameters owned by this Operation."
-	^ ownedParameters ifNil: [ ownedParameters := OPUMLToManyLinks on: self identity opposite: #operation: ]
+	^ ownedParameters ifNil: [ ownedParameters := (OPUMLToManyLinks on: self identity opposite: #operation:) slotSelector: #ownedParameters; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLOperation >> ownedParameters: aParameter [
 	"The parameters owned by this Operation."
-	self ownedParameters
-		removeAll;
-		addAll: aParameter
+	self ownedParameters replaceAllWith: aParameter
 ]
 
 { #category : 'accessing - Namespace' }
@@ -399,11 +395,12 @@ OPUMLOperation >> owningClass [
 { #category : 'accessing' }
 OPUMLOperation >> owningClass: aClass [
 	"The Class that owns this operation, if any."
-	owningClass := OPUMLToOneLink
-		on: self identity
-		update: #ownedOperations
-		from: owningClass
-		to: aClass
+	| anOldOwningClass |
+	anOldOwningClass := owningClass.
+	owningClass := aClass.
+	(OPUMLToOneLink on: self identity slot: #owningClass:)
+		oppositeToMany: #ownedOperations;
+		updateFrom: anOldOwningClass to: owningClass
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -429,35 +426,30 @@ OPUMLOperation >> packageImports: aPackageImport [
 { #category : 'accessing' }
 OPUMLOperation >> postconditions [
 	"An optional set of Constraints specifying the state of the system when the Operation is completed."
-	^ postconditions ifNil: [ postconditions := OrderedCollection new ]
+	^ postconditions ifNil: [ postconditions := (OPUMLToManyLinks on: self identity) slotSelector: #postconditions; beComposite; beNamespaceMember; supersetSelectors: #( #ownedRules ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLOperation >> postconditions: aConstraint [
 	"An optional set of Constraints specifying the state of the system when the Operation is completed."
-	postconditions := aConstraint
+	self postconditions replaceAllWith: aConstraint
 ]
 
 { #category : 'accessing' }
 OPUMLOperation >> preconditions [
 	"An optional set of Constraints on the state of the system when the Operation is invoked."
-	^ preconditions ifNil: [ preconditions := OrderedCollection new ]
+	^ preconditions ifNil: [ preconditions := (OPUMLToManyLinks on: self identity) slotSelector: #preconditions; beComposite; beNamespaceMember; supersetSelectors: #( #ownedRules ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLOperation >> preconditions: aConstraint [
 	"An optional set of Constraints on the state of the system when the Operation is invoked."
-	preconditions := aConstraint
+	self preconditions replaceAllWith: aConstraint
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLOperation >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLOperation >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -474,12 +466,9 @@ OPUMLOperation >> raisedExceptions: aType [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLOperation >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLOperation >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedOperations asArray
 ]
 
 { #category : 'accessing' }
@@ -496,12 +485,14 @@ OPUMLOperation >> redefinedOperations: anOperation [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLOperation >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLOperation >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	collectedElements := OrderedCollection new.
+	self datatype ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self interface ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self owningClass ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - stubs' }
@@ -512,6 +503,13 @@ OPUMLOperation >> returnResultStub [
 	
 	self notYetImplemented
 
+]
+
+{ #category : 'subsetting' }
+OPUMLOperation >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #ownedRules ifTrue: [ ^ #( #bodyCondition: #postconditions #preconditions ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - TemplateableElement' }
@@ -533,27 +531,18 @@ OPUMLOperation >> templateParameter [
 { #category : 'accessing' }
 OPUMLOperation >> templateParameter: anOperationTemplateParameter [
 	"The OperationTemplateParameter that exposes this element as a formal parameter."
-	|anOldTemplateParameter|
+	| anOldTemplateParameter |
 	anOldTemplateParameter := templateParameter.
 	templateParameter := anOperationTemplateParameter.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #templateParameter
-		otherSelector: #parameteredElement
-		updateFrom: anOldTemplateParameter
-		to: templateParameter
+	(OPUMLToOneLink on: self identity slot: #templateParameter:)
+		oppositeToOne: #parameteredElement:;
+		updateFrom: anOldTemplateParameter to: templateParameter
 ]
 
 { #category : 'accessing' }
 OPUMLOperation >> type [
 	"The return type of the operation, if present. This information is derived from the return result for this Operation."
-	^ type
-]
-
-{ #category : 'accessing' }
-OPUMLOperation >> type: aType [
-	"The return type of the operation, if present. This information is derived from the return result for this Operation."
-	type := aType
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -569,13 +558,7 @@ OPUMLOperation >> typeStub [
 { #category : 'accessing' }
 OPUMLOperation >> upper [
 	"The upper multiplicity of the return parameter, if present. This information is derived from the return result for this Operation."
-	^ upper
-]
-
-{ #category : 'accessing' }
-OPUMLOperation >> upper: anUnlimitedNatural [
-	"The upper multiplicity of the return parameter, if present. This information is derived from the return result for this Operation."
-	upper := anUnlimitedNatural
+	^ nil
 ]
 
 { #category : 'operations - stubs' }

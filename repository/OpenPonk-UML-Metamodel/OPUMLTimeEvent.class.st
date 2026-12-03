@@ -76,9 +76,16 @@ OPUMLTimeEvent >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTimeEvent >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLTimeEvent >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self when ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -96,9 +103,10 @@ OPUMLTimeEvent >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLTimeEvent >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLTimeEvent >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -130,5 +138,10 @@ OPUMLTimeEvent >> when [
 { #category : 'accessing' }
 OPUMLTimeEvent >> when: aTimeExpression [
 	"Specifies the time of the TimeEvent."
-	when := aTimeExpression
+	| anOldWhen |
+	anOldWhen := when.
+	when := aTimeExpression.
+	(OPUMLToOneLink on: self identity slot: #when:)
+		beComposite;
+		updateFrom: anOldWhen to: when
 ]

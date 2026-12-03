@@ -8,7 +8,10 @@ Class {
 		'directGeneralizations',
 		'sharedGeneralizations',
 		'tags',
-		'uuid'
+		'uuid',
+		'compositeOwner',
+		'compositeOwnerProperty',
+		'compositeOwnerIsNamespaceMember'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Meta',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -33,6 +36,32 @@ OPUMLMetaElement >> applyStereotype: aStereotype [
 	(self appliedStereotypes anySatisfy: [ :any | any oclIsTypeOf: aStereotype umlClassName ]) ifTrue: [ ^ self ].
 	self appliedStereotypes add: aStereotype.
 	self setExtensionFor: aStereotype to: aStereotype
+]
+
+{ #category : 'composite ownership' }
+OPUMLMetaElement >> basicSetCompositeOwner: anOwner property: aSlotSelector isNamespaceMember: aBoolean [
+
+	compositeOwner := anOwner.
+	compositeOwnerProperty := aSlotSelector.
+	compositeOwnerIsNamespaceMember := aBoolean
+]
+
+{ #category : 'composite ownership' }
+OPUMLMetaElement >> compositeOwner [
+
+	^ compositeOwner
+]
+
+{ #category : 'composite ownership' }
+OPUMLMetaElement >> compositeOwnerIsNamespaceMember [
+
+	^ compositeOwnerIsNamespaceMember ifNil: [ false ]
+]
+
+{ #category : 'composite ownership' }
+OPUMLMetaElement >> compositeOwnerProperty [
+
+	^ compositeOwnerProperty
 ]
 
 { #category : 'accessing - tags' }
@@ -254,6 +283,9 @@ OPUMLMetaElement >> postCopy [
 	| originalShared copiedShared |
 	super postCopy.
 	uuid := nil.
+	compositeOwner := nil.
+	compositeOwnerProperty := nil.
+	compositeOwnerIsNamespaceMember := nil.
 	tags ifNotNil: [
 			| originalTags |
 			originalTags := tags.
@@ -349,6 +381,12 @@ OPUMLMetaElement >> stereotypeProperties [
 					each name.
 					meta name.
 					(stereo perform: each name asSymbol) } ] ]
+]
+
+{ #category : 'subsetting' }
+OPUMLMetaElement >> subsetSelectorsFor: aSlotSelector [
+
+	^ #(  )
 ]
 
 { #category : 'accessing - tags' }

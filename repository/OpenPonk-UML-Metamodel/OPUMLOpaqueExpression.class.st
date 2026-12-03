@@ -7,8 +7,7 @@ Class {
 	#instVars : [
 		'behavior',
 		'bodies',
-		'languages',
-		'result'
+		'languages'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Values',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -155,9 +154,15 @@ OPUMLOpaqueExpression >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLOpaqueExpression >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLOpaqueExpression >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -175,11 +180,6 @@ OPUMLOpaqueExpression >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLOpaqueExpression >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'operations - ValueSpecification' }
 OPUMLOpaqueExpression >> realValue [
 	^ (sharedGeneralizations at: #ValueSpecification) realValue
@@ -188,13 +188,7 @@ OPUMLOpaqueExpression >> realValue [
 { #category : 'accessing' }
 OPUMLOpaqueExpression >> result [
 	"If an OpaqueExpression is specified using a UML Behavior, then this refers to the single required return Parameter of that Behavior. When the Behavior completes execution, the values on this Parameter give the result of evaluating the OpaqueExpression."
-	^ result
-]
-
-{ #category : 'accessing' }
-OPUMLOpaqueExpression >> result: aParameter [
-	"If an OpaqueExpression is specified using a UML Behavior, then this refers to the single required return Parameter of that Behavior. When the Behavior completes execution, the values on this Parameter give the result of evaluating the OpaqueExpression."
-	result := aParameter
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -214,6 +208,12 @@ endif)"
 { #category : 'operations - ValueSpecification' }
 OPUMLOpaqueExpression >> stringValue [
 	^ (sharedGeneralizations at: #ValueSpecification) stringValue
+]
+
+{ #category : 'subsetting' }
+OPUMLOpaqueExpression >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

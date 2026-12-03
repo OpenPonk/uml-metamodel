@@ -6,11 +6,10 @@ Class {
 	#superclass : 'OPUMLElement',
 	#instVars : [
 		'extendedRegion',
-		'transitions',
+		'state',
 		'stateMachine',
 		'subvertexs',
-		'state',
-		'redefinitionContext'
+		'transitions'
 	],
 	#category : 'OpenPonk-UML-Metamodel-StateMachines',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -84,11 +83,6 @@ OPUMLRegion >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLRegion >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'initialization' }
 OPUMLRegion >> initializeDirectGeneralizations [
 	directGeneralizations := {
@@ -151,12 +145,15 @@ endif)"
 
 { #category : 'accessing - Namespace' }
 OPUMLRegion >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLRegion >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self subvertexs do: [ :each | collectedElements addIfNotPresent: each ].
+	self transitions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -184,19 +181,32 @@ OPUMLRegion >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRegion >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLRegion >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self subvertexs do: [ :each | collectedElements addIfNotPresent: each ].
+	self transitions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLRegion >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLRegion >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self subvertexs do: [ :each | collectedElements addIfNotPresent: each ].
+	self transitions do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -224,31 +234,17 @@ OPUMLRegion >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRegion >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLRegion >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLRegion >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self extendedRegion ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
 OPUMLRegion >> redefinitionContext [
 	"References the Classifier in which context this element may be redefined."
-	^ redefinitionContext
-]
-
-{ #category : 'accessing' }
-OPUMLRegion >> redefinitionContext: aClassifier [
-	"References the Classifier in which context this element may be redefined."
-	redefinitionContext := aClassifier
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -268,12 +264,9 @@ endif)"
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLRegion >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLRegion >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self redefinitionContext ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing' }
@@ -285,11 +278,12 @@ OPUMLRegion >> state [
 { #category : 'accessing' }
 OPUMLRegion >> state: aState [
 	"The State that owns the Region. If a Region is owned by a State, then it cannot also be owned by a StateMachine."
-	state := OPUMLToOneLink
-		on: self identity
-		update: #regions
-		from: state
-		to: aState
+	| anOldState |
+	anOldState := state.
+	state := aState.
+	(OPUMLToOneLink on: self identity slot: #state:)
+		oppositeToMany: #regions;
+		updateFrom: anOldState to: state
 ]
 
 { #category : 'accessing' }
@@ -301,39 +295,36 @@ OPUMLRegion >> stateMachine [
 { #category : 'accessing' }
 OPUMLRegion >> stateMachine: aStateMachine [
 	"The StateMachine that owns the Region. If a Region is owned by a StateMachine, then it cannot also be owned by a State."
-	stateMachine := OPUMLToOneLink
-		on: self identity
-		update: #regions
-		from: stateMachine
-		to: aStateMachine
+	| anOldStateMachine |
+	anOldStateMachine := stateMachine.
+	stateMachine := aStateMachine.
+	(OPUMLToOneLink on: self identity slot: #stateMachine:)
+		oppositeToMany: #regions;
+		updateFrom: anOldStateMachine to: stateMachine
 ]
 
 { #category : 'accessing' }
 OPUMLRegion >> subvertexs [
 	"The set of Vertices that are owned by this Region."
-	^ subvertexs ifNil: [ subvertexs := OPUMLToManyLinks on: self identity opposite: #container: ]
+	^ subvertexs ifNil: [ subvertexs := (OPUMLToManyLinks on: self identity opposite: #container:) slotSelector: #subvertexs; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLRegion >> subvertexs: aVertex [
 	"The set of Vertices that are owned by this Region."
-	self subvertexs
-		removeAll;
-		addAll: aVertex
+	self subvertexs replaceAllWith: aVertex
 ]
 
 { #category : 'accessing' }
 OPUMLRegion >> transitions [
 	"The set of Transitions owned by the Region."
-	^ transitions ifNil: [ transitions := OPUMLToManyLinks on: self identity opposite: #container: ]
+	^ transitions ifNil: [ transitions := (OPUMLToManyLinks on: self identity opposite: #container:) slotSelector: #transitions; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLRegion >> transitions: aTransition [
 	"The set of Transitions owned by the Region."
-	self transitions
-		removeAll;
-		addAll: aTransition
+	self transitions replaceAllWith: aTransition
 ]
 
 { #category : 'accessing - NamedElement' }

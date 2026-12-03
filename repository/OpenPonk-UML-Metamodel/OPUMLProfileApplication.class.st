@@ -35,11 +35,12 @@ OPUMLProfileApplication >> applyingPackage [
 { #category : 'accessing' }
 OPUMLProfileApplication >> applyingPackage: aPackage [
 	"The package that owns the profile application."
-	applyingPackage := OPUMLToOneLink
-		on: self identity
-		update: #profileApplications
-		from: applyingPackage
-		to: aPackage
+	| anOldApplyingPackage |
+	anOldApplyingPackage := applyingPackage.
+	applyingPackage := aPackage.
+	(OPUMLToOneLink on: self identity slot: #applyingPackage:)
+		oppositeToMany: #profileApplications;
+		updateFrom: anOldApplyingPackage to: applyingPackage
 ]
 
 { #category : 'initialization' }
@@ -70,30 +71,25 @@ OPUMLProfileApplication >> isStrict: aBoolean [
 
 { #category : 'accessing - Relationship' }
 OPUMLProfileApplication >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLProfileApplication >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self appliedProfile ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self applyingPackage ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLProfileApplication >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLProfileApplication >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self applyingPackage ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLProfileApplication >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLProfileApplication >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self appliedProfile ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]

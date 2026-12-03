@@ -7,14 +7,10 @@ Class {
 	#name : 'OPUMLPackage',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'packagedElements',
-		'ownedStereotypes',
+		'URI',
 		'packageMerges',
-		'ownedTypes',
-		'profileApplications',
-		'nestedPackages',
-		'nestingPackage',
-		'URI'
+		'packagedElements',
+		'profileApplications'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Packages',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -84,11 +80,6 @@ OPUMLPackage >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLPackage >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'initialization' }
 OPUMLPackage >> initializeDirectGeneralizations [
 	directGeneralizations := {
@@ -123,12 +114,14 @@ OPUMLPackage >> makesVisibleStub [
 
 { #category : 'accessing - Namespace' }
 OPUMLPackage >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLPackage >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packagedElements do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations' }
@@ -176,11 +169,6 @@ OPUMLPackage >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLPackage >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations' }
 OPUMLPackage >> nestedPackage [
 	"Derivation for Package::/nestedPackage "
@@ -206,41 +194,59 @@ OPUMLPackage >> nestedPackageStub [
 { #category : 'accessing' }
 OPUMLPackage >> nestedPackages [
 	"References the packaged elements that are Packages."
-	^ nestedPackages ifNil: [ nestedPackages := OPUMLToManyLinks on: self identity opposite: #nestingPackage: ]
-]
 
-{ #category : 'accessing' }
-OPUMLPackage >> nestedPackages: aPackage [
-	"References the packaged elements that are Packages."
-	self nestedPackages
-		removeAll;
-		addAll: aPackage
+	^ (self packagedElements select: [ :each | each oclIsKindOf: #Package ]) asArray
 ]
 
 { #category : 'accessing' }
 OPUMLPackage >> nestingPackage [
 	"References the Package that owns this Package."
-	^ nestingPackage
+
+	| currentOwner |
+	currentOwner := self owner.
+	(currentOwner isNotNil and: [ currentOwner oclIsKindOf: #Package ]) ifTrue: [ ^ currentOwner ].
+	^ nil
 ]
 
 { #category : 'accessing' }
 OPUMLPackage >> nestingPackage: aPackage [
 	"References the Package that owns this Package."
-	nestingPackage := OPUMLToOneLink
-		on: self identity
-		update: #nestedPackages
-		from: nestingPackage
-		to: aPackage
+
+	| oldPackage |
+	oldPackage := self nestingPackage.
+	oldPackage = aPackage ifTrue: [ ^ self ].
+	oldPackage ifNotNil: [ oldPackage packagedElements remove: self identity ifAbsent: [ ] ].
+	aPackage ifNotNil: [ aPackage packagedElements add: self identity ]
+]
+
+{ #category : 'accessing' }
+OPUMLPackage >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageMerges do: [ :each | collectedElements addIfNotPresent: each ].
+	self packagedElements do: [ :each | collectedElements addIfNotPresent: each ].
+	self profileApplications do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
 OPUMLPackage >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLPackage >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packagedElements do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -278,13 +284,8 @@ OPUMLPackage >> ownedStereotypeStub [
 { #category : 'accessing' }
 OPUMLPackage >> ownedStereotypes [
 	"References the Stereotypes that are owned by the Package."
-	^ ownedStereotypes ifNil: [ ownedStereotypes := OrderedCollection new ]
-]
 
-{ #category : 'accessing' }
-OPUMLPackage >> ownedStereotypes: aStereotype [
-	"References the Stereotypes that are owned by the Package."
-	ownedStereotypes := aStereotype
+	^ (self packagedElements select: [ :each | each oclIsKindOf: #Stereotype ]) asArray
 ]
 
 { #category : 'accessing - TemplateableElement' }
@@ -322,15 +323,8 @@ OPUMLPackage >> ownedTypeStub [
 { #category : 'accessing' }
 OPUMLPackage >> ownedTypes [
 	"References the packaged elements that are Types."
-	^ ownedTypes ifNil: [ ownedTypes := OPUMLToManyLinks on: self identity opposite: #package: ]
-]
 
-{ #category : 'accessing' }
-OPUMLPackage >> ownedTypes: aType [
-	"References the packaged elements that are Types."
-	self ownedTypes
-		removeAll;
-		addAll: aType
+	^ (self packagedElements select: [ :each | each oclIsKindOf: #Type ]) asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -356,44 +350,37 @@ OPUMLPackage >> packageImports: aPackageImport [
 { #category : 'accessing' }
 OPUMLPackage >> packageMerges [
 	"References the PackageMerges that are owned by this Package."
-	^ packageMerges ifNil: [ packageMerges := OPUMLToManyLinks on: self identity opposite: #receivingPackage: ]
+	^ packageMerges ifNil: [ packageMerges := (OPUMLToManyLinks on: self identity opposite: #receivingPackage:) slotSelector: #packageMerges; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLPackage >> packageMerges: aPackageMerge [
 	"References the PackageMerges that are owned by this Package."
-	self packageMerges
-		removeAll;
-		addAll: aPackageMerge
+	self packageMerges replaceAllWith: aPackageMerge
 ]
 
 { #category : 'accessing' }
 OPUMLPackage >> packagedElements [
 	"Specifies the packageable elements that are owned by this Package."
-
-	^ packagedElements ifNil: [
-		  packagedElements := OrderedCollection new ]
+	^ packagedElements ifNil: [ packagedElements := (OPUMLToManyLinks on: self identity) slotSelector: #packagedElements; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLPackage >> packagedElements: aPackageableElement [
 	"Specifies the packageable elements that are owned by this Package."
-
-	packagedElements := aPackageableElement
+	self packagedElements replaceAllWith: aPackageableElement
 ]
 
 { #category : 'accessing' }
 OPUMLPackage >> profileApplications [
 	"References the ProfileApplications that indicate which profiles have been applied to the Package."
-	^ profileApplications ifNil: [ profileApplications := OPUMLToManyLinks on: self identity opposite: #applyingPackage: ]
+	^ profileApplications ifNil: [ profileApplications := (OPUMLToManyLinks on: self identity opposite: #applyingPackage:) slotSelector: #profileApplications; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLPackage >> profileApplications: aProfileApplication [
 	"References the ProfileApplications that indicate which profiles have been applied to the Package."
-	self profileApplications
-		removeAll;
-		addAll: aProfileApplication
+	self profileApplications replaceAllWith: aProfileApplication
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -401,9 +388,10 @@ OPUMLPackage >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLPackage >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLPackage >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - TemplateableElement' }

@@ -5,16 +5,15 @@ Class {
 	#name : 'OPUMLActivityEdge',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'redefinedEdges',
 		'activity',
 		'guard',
-		'weight',
 		'inPartitions',
-		'interrupts',
 		'inStructuredNode',
-		'target',
+		'interrupts',
+		'redefinedEdges',
 		'source',
-		'inGroups'
+		'target',
+		'weight'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Activities',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -30,11 +29,12 @@ OPUMLActivityEdge >> activity [
 { #category : 'accessing' }
 OPUMLActivityEdge >> activity: anActivity [
 	"The Activity containing the ActivityEdge, if it is directly owned by an Activity."
-	activity := OPUMLToOneLink
-		on: self identity
-		update: #edges
-		from: activity
-		to: anActivity
+	| anOldActivity |
+	anOldActivity := activity.
+	activity := anActivity.
+	(OPUMLToOneLink on: self identity slot: #activity:)
+		oppositeToMany: #edges;
+		updateFrom: anOldActivity to: activity
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -56,21 +56,23 @@ OPUMLActivityEdge >> guard [
 { #category : 'accessing' }
 OPUMLActivityEdge >> guard: aValueSpecification [
 	"A ValueSpecification that is evaluated to determine if a token can traverse the ActivityEdge. If an ActivityEdge has no guard, then there is no restriction on tokens traversing the edge."
-	guard := aValueSpecification
+	| anOldGuard |
+	anOldGuard := guard.
+	guard := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #guard:)
+		beComposite;
+		updateFrom: anOldGuard to: guard
 ]
 
 { #category : 'accessing' }
 OPUMLActivityEdge >> inGroups [
 	"ActivityGroups containing the ActivityEdge."
-	^ inGroups ifNil: [ inGroups := OPUMLManyToManyLinks on: self identity opposite: #containedEdges ]
-]
-
-{ #category : 'accessing' }
-OPUMLActivityEdge >> inGroups: anActivityGroup [
-	"ActivityGroups containing the ActivityEdge."
-	self inGroups
-		removeAll;
-		addAll: anActivityGroup
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
@@ -82,9 +84,7 @@ OPUMLActivityEdge >> inPartitions [
 { #category : 'accessing' }
 OPUMLActivityEdge >> inPartitions: anActivityPartition [
 	"ActivityPartitions containing the ActivityEdge."
-	self inPartitions
-		removeAll;
-		addAll: anActivityPartition
+	self inPartitions replaceAllWith: anActivityPartition
 ]
 
 { #category : 'accessing' }
@@ -96,11 +96,12 @@ OPUMLActivityEdge >> inStructuredNode [
 { #category : 'accessing' }
 OPUMLActivityEdge >> inStructuredNode: aStructuredActivityNode [
 	"The StructuredActivityNode containing the ActivityEdge, if it is owned by a StructuredActivityNode."
-	inStructuredNode := OPUMLToOneLink
-		on: self identity
-		update: #edges
-		from: inStructuredNode
-		to: aStructuredActivityNode
+	| anOldInStructuredNode |
+	anOldInStructuredNode := inStructuredNode.
+	inStructuredNode := aStructuredActivityNode.
+	(OPUMLToOneLink on: self identity slot: #inStructuredNode:)
+		oppositeToMany: #edges;
+		updateFrom: anOldInStructuredNode to: inStructuredNode
 ]
 
 { #category : 'initialization' }
@@ -126,11 +127,12 @@ OPUMLActivityEdge >> interrupts [
 { #category : 'accessing' }
 OPUMLActivityEdge >> interrupts: anInterruptibleActivityRegion [
 	"The InterruptibleActivityRegion for which this ActivityEdge is an interruptingEdge."
-	interrupts := OPUMLToOneLink
-		on: self identity
-		update: #interruptingEdges
-		from: interrupts
-		to: anInterruptibleActivityRegion
+	| anOldInterrupts |
+	anOldInterrupts := interrupts.
+	interrupts := anInterruptibleActivityRegion.
+	(OPUMLToOneLink on: self identity slot: #interrupts:)
+		oppositeToMany: #interruptingEdges;
+		updateFrom: anOldInterrupts to: interrupts
 ]
 
 { #category : 'operations - stubs' }
@@ -178,19 +180,22 @@ OPUMLActivityEdge >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityEdge >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLActivityEdge >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self guard ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self weight ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLActivityEdge >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLActivityEdge >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -207,22 +212,16 @@ OPUMLActivityEdge >> redefinedEdges: anActivityEdge [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLActivityEdge >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActivityEdge >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedEdges asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLActivityEdge >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLActivityEdge >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -234,11 +233,12 @@ OPUMLActivityEdge >> source [
 { #category : 'accessing' }
 OPUMLActivityEdge >> source: anActivityNode [
 	"The ActivityNode from which tokens are taken when they traverse the ActivityEdge."
-	source := OPUMLToOneLink
-		on: self identity
-		update: #outgoings
-		from: source
-		to: anActivityNode
+	| anOldSource |
+	anOldSource := source.
+	source := anActivityNode.
+	(OPUMLToOneLink on: self identity slot: #source:)
+		oppositeToMany: #outgoings;
+		updateFrom: anOldSource to: source
 ]
 
 { #category : 'accessing' }
@@ -250,11 +250,12 @@ OPUMLActivityEdge >> target [
 { #category : 'accessing' }
 OPUMLActivityEdge >> target: anActivityNode [
 	"The ActivityNode to which tokens are put when they traverse the ActivityEdge."
-	target := OPUMLToOneLink
-		on: self identity
-		update: #incomings
-		from: target
-		to: anActivityNode
+	| anOldTarget |
+	anOldTarget := target.
+	target := anActivityNode.
+	(OPUMLToOneLink on: self identity slot: #target:)
+		oppositeToMany: #incomings;
+		updateFrom: anOldTarget to: target
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -276,5 +277,10 @@ OPUMLActivityEdge >> weight [
 { #category : 'accessing' }
 OPUMLActivityEdge >> weight: aValueSpecification [
 	"The minimum number of tokens that must traverse the ActivityEdge at the same time. If no weight is specified, this is equivalent to specifying a constant value of 1."
-	weight := aValueSpecification
+	| anOldWeight |
+	anOldWeight := weight.
+	weight := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #weight:)
+		beComposite;
+		updateFrom: anOldWeight to: weight
 ]

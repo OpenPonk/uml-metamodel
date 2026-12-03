@@ -5,11 +5,8 @@ Class {
 	#name : 'OPUMLAction',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'outputs',
-		'inputs',
-		'localPostconditions',
-		'context',
 		'isLocallyReentrant',
+		'localPostconditions',
 		'localPreconditions'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Actions',
@@ -75,13 +72,7 @@ endif
 { #category : 'accessing' }
 OPUMLAction >> context [
 	"The context Classifier of the Behavior that contains this Action, or the Behavior itself if it has no context."
-	^ context
-]
-
-{ #category : 'accessing' }
-OPUMLAction >> context: aClassifier [
-	"The context Classifier of the Behavior that contains this Action, or the Behavior itself if it has no context."
-	context := aClassifier
+	^ nil
 ]
 
 { #category : 'operations - stubs' }
@@ -111,12 +102,14 @@ OPUMLAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -178,13 +171,8 @@ OPUMLAction >> initializeSharedGeneralizations [
 { #category : 'accessing' }
 OPUMLAction >> inputs [
 	"The ordered set of InputPins representing the inputs to the Action."
-	^ inputs ifNil: [ inputs := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLAction >> inputs: anInputPin [
-	"The ordered set of InputPins representing the inputs to the Action."
-	inputs := anInputPin
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	^ #(  )
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -212,25 +200,25 @@ OPUMLAction >> isLocallyReentrant: aBoolean [
 { #category : 'accessing' }
 OPUMLAction >> localPostconditions [
 	"A Constraint that must be satisfied when execution of the Action is completed."
-	^ localPostconditions ifNil: [ localPostconditions := OrderedCollection new ]
+	^ localPostconditions ifNil: [ localPostconditions := (OPUMLToManyLinks on: self identity) slotSelector: #localPostconditions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLAction >> localPostconditions: aConstraint [
 	"A Constraint that must be satisfied when execution of the Action is completed."
-	localPostconditions := aConstraint
+	self localPostconditions replaceAllWith: aConstraint
 ]
 
 { #category : 'accessing' }
 OPUMLAction >> localPreconditions [
 	"A Constraint that must be satisfied when execution of the Action is started."
-	^ localPreconditions ifNil: [ localPreconditions := OrderedCollection new ]
+	^ localPreconditions ifNil: [ localPreconditions := (OPUMLToManyLinks on: self identity) slotSelector: #localPreconditions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLAction >> localPreconditions: aConstraint [
 	"A Constraint that must be satisfied when execution of the Action is started."
-	localPreconditions := aConstraint
+	self localPreconditions replaceAllWith: aConstraint
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -258,11 +246,6 @@ OPUMLAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ActivityNode' }
 OPUMLAction >> outgoings [
 	^ (sharedGeneralizations at: #ActivityNode) outgoings
@@ -276,13 +259,22 @@ OPUMLAction >> outgoings: anActivityEdge [
 { #category : 'accessing' }
 OPUMLAction >> outputs [
 	"The ordered set of OutputPins representing outputs from the Action."
-	^ outputs ifNil: [ outputs := OrderedCollection new ]
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
-OPUMLAction >> outputs: anOutputPin [
-	"The ordered set of OutputPins representing outputs from the Action."
-	outputs := anOutputPin
+OPUMLAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -290,19 +282,11 @@ OPUMLAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -317,12 +301,9 @@ OPUMLAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing - NamedElement' }

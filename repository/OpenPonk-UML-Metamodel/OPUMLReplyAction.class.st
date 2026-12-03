@@ -39,11 +39,6 @@ OPUMLReplyAction >> context [
 	^ (sharedGeneralizations at: #Action) context
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLReplyAction >> context: aClassifier [
-	(sharedGeneralizations at: #Action) context: aClassifier
-]
-
 { #category : 'accessing - ExecutableNode' }
 OPUMLReplyAction >> handlers [
 	^ (sharedGeneralizations at: #ExecutableNode) handlers
@@ -56,12 +51,14 @@ OPUMLReplyAction >> handlers: anExceptionHandler [
 
 { #category : 'accessing - ActivityNode' }
 OPUMLReplyAction >> inGroups [
-	^ (sharedGeneralizations at: #ActivityNode) inGroups
-]
-
-{ #category : 'accessing - ActivityNode' }
-OPUMLReplyAction >> inGroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityNode) inGroups: anActivityGroup
+	"ActivityGroups containing the ActivityNode."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inGroups ].
+	collectedElements := OrderedCollection new.
+	self inInterruptibleRegions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inPartitions do: [ :each | collectedElements addIfNotPresent: each ].
+	self inStructuredNode ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -123,12 +120,13 @@ OPUMLReplyAction >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Action' }
 OPUMLReplyAction >> inputs [
-	^ (sharedGeneralizations at: #Action) inputs
-]
-
-{ #category : 'accessing - Action' }
-OPUMLReplyAction >> inputs: anInputPin [
-	(sharedGeneralizations at: #Action) inputs: anInputPin
+	"The ordered set of InputPins representing the inputs to the Action."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity inputs ].
+	collectedElements := OrderedCollection new.
+	self replyValues do: [ :each | collectedElements addIfNotPresent: each ].
+	self returnInformation ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
@@ -196,11 +194,6 @@ OPUMLReplyAction >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLReplyAction >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - ActivityNode' }
 OPUMLReplyAction >> outgoings [
 	^ (sharedGeneralizations at: #ActivityNode) outgoings
@@ -213,12 +206,25 @@ OPUMLReplyAction >> outgoings: anActivityEdge [
 
 { #category : 'accessing - Action' }
 OPUMLReplyAction >> outputs [
-	^ (sharedGeneralizations at: #Action) outputs
+	"The ordered set of OutputPins representing outputs from the Action."
+	self == self identity ifFalse: [ ^ self identity outputs ].
+	^ #(  )
 ]
 
-{ #category : 'accessing - Action' }
-OPUMLReplyAction >> outputs: anOutputPin [
-	(sharedGeneralizations at: #Action) outputs: anOutputPin
+{ #category : 'accessing' }
+OPUMLReplyAction >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self handlers do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPostconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self localPreconditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self replyValues do: [ :each | collectedElements addIfNotPresent: each ].
+	self returnInformation ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -226,19 +232,11 @@ OPUMLReplyAction >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLReplyAction >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLReplyAction >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLReplyAction >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedNodes asArray
 ]
 
 { #category : 'accessing - ActivityNode' }
@@ -253,12 +251,9 @@ OPUMLReplyAction >> redefinedNodes: anActivityNode [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLReplyAction >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLReplyAction >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -276,13 +271,13 @@ OPUMLReplyAction >> replyToCall: aTrigger [
 { #category : 'accessing' }
 OPUMLReplyAction >> replyValues [
 	"A list of InputPins providing the values for the output (inout, out, and return) Parameters of the Operation. These values are returned to the caller."
-	^ replyValues ifNil: [ replyValues := OrderedCollection new ]
+	^ replyValues ifNil: [ replyValues := (OPUMLToManyLinks on: self identity) slotSelector: #replyValues; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLReplyAction >> replyValues: anInputPin [
 	"A list of InputPins providing the values for the output (inout, out, and return) Parameters of the Operation. These values are returned to the caller."
-	replyValues := anInputPin
+	self replyValues replaceAllWith: anInputPin
 ]
 
 { #category : 'accessing' }
@@ -294,7 +289,12 @@ OPUMLReplyAction >> returnInformation [
 { #category : 'accessing' }
 OPUMLReplyAction >> returnInformation: anInputPin [
 	"An InputPin that holds the return information value produced by an earlier AcceptCallAction."
-	returnInformation := anInputPin
+	| anOldReturnInformation |
+	anOldReturnInformation := returnInformation.
+	returnInformation := anInputPin.
+	(OPUMLToOneLink on: self identity slot: #returnInformation:)
+		beComposite;
+		updateFrom: anOldReturnInformation to: returnInformation
 ]
 
 { #category : 'accessing - NamedElement' }

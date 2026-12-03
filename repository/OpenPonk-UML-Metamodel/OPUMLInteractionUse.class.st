@@ -19,25 +19,25 @@ Class {
 { #category : 'accessing' }
 OPUMLInteractionUse >> actualGates [
 	"The actual gates of the InteractionUse."
-	^ actualGates ifNil: [ actualGates := OrderedCollection new ]
+	^ actualGates ifNil: [ actualGates := (OPUMLToManyLinks on: self identity) slotSelector: #actualGates; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteractionUse >> actualGates: aGate [
 	"The actual gates of the InteractionUse."
-	actualGates := aGate
+	self actualGates replaceAllWith: aGate
 ]
 
 { #category : 'accessing' }
 OPUMLInteractionUse >> arguments [
 	"The actual arguments of the Interaction."
-	^ arguments ifNil: [ arguments := OrderedCollection new ]
+	^ arguments ifNil: [ arguments := (OPUMLToManyLinks on: self identity) slotSelector: #arguments; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLInteractionUse >> arguments: aValueSpecification [
 	"The actual arguments of the Interaction."
-	arguments := aValueSpecification
+	self arguments replaceAllWith: aValueSpecification
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -129,19 +129,24 @@ OPUMLInteractionUse >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionUse >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLInteractionUse >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self actualGates do: [ :each | collectedElements addIfNotPresent: each ].
+	self arguments do: [ :each | collectedElements addIfNotPresent: each ].
+	self generalOrderings do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self returnValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLInteractionUse >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLInteractionUse >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -165,7 +170,12 @@ OPUMLInteractionUse >> returnValue [
 { #category : 'accessing' }
 OPUMLInteractionUse >> returnValue: aValueSpecification [
 	"The value of the executed Interaction."
-	returnValue := aValueSpecification
+	| anOldReturnValue |
+	anOldReturnValue := returnValue.
+	returnValue := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #returnValue:)
+		beComposite;
+		updateFrom: anOldReturnValue to: returnValue
 ]
 
 { #category : 'accessing' }

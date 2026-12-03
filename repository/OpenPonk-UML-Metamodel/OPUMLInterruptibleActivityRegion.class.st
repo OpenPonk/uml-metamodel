@@ -25,22 +25,16 @@ OPUMLInterruptibleActivityRegion >> clientDependencies: aDependency [
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLInterruptibleActivityRegion >> containedEdges [
-	^ (sharedGeneralizations at: #ActivityGroup) containedEdges
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLInterruptibleActivityRegion >> containedEdges: anActivityEdge [
-	(sharedGeneralizations at: #ActivityGroup) containedEdges: anActivityEdge
+	"ActivityEdges immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedEdges ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLInterruptibleActivityRegion >> containedNodes [
-	^ (sharedGeneralizations at: #ActivityGroup) containedNodes
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLInterruptibleActivityRegion >> containedNodes: anActivityNode [
-	(sharedGeneralizations at: #ActivityGroup) containedNodes: anActivityNode
+	"ActivityNodes immediately contained in the ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity containedNodes ].
+	^ self nodes asArray
 ]
 
 { #category : 'accessing - ActivityGroup' }
@@ -76,9 +70,7 @@ OPUMLInterruptibleActivityRegion >> interruptingEdges [
 { #category : 'accessing' }
 OPUMLInterruptibleActivityRegion >> interruptingEdges: anActivityEdge [
 	"The ActivityEdges leaving the InterruptibleActivityRegion on which a traversing token will result in the termination of other tokens flowing in the InterruptibleActivityRegion."
-	self interruptingEdges
-		removeAll;
-		addAll: anActivityEdge
+	self interruptingEdges replaceAllWith: anActivityEdge
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -106,11 +98,6 @@ OPUMLInterruptibleActivityRegion >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInterruptibleActivityRegion >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing' }
 OPUMLInterruptibleActivityRegion >> nodes [
 	"ActivityNodes immediately contained in the InterruptibleActivityRegion."
@@ -120,9 +107,18 @@ OPUMLInterruptibleActivityRegion >> nodes [
 { #category : 'accessing' }
 OPUMLInterruptibleActivityRegion >> nodes: anActivityNode [
 	"ActivityNodes immediately contained in the InterruptibleActivityRegion."
-	self nodes
-		removeAll;
-		addAll: anActivityNode
+	self nodes replaceAllWith: anActivityNode
+]
+
+{ #category : 'accessing' }
+OPUMLInterruptibleActivityRegion >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -130,29 +126,18 @@ OPUMLInterruptibleActivityRegion >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLInterruptibleActivityRegion >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - ActivityGroup' }
 OPUMLInterruptibleActivityRegion >> subgroups [
-	^ (sharedGeneralizations at: #ActivityGroup) subgroups
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLInterruptibleActivityRegion >> subgroups: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) subgroups: anActivityGroup
+	"Other ActivityGroups immediately contained in this ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity subgroups ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ActivityGroup' }
 OPUMLInterruptibleActivityRegion >> superGroup [
-	^ (sharedGeneralizations at: #ActivityGroup) superGroup
-]
-
-{ #category : 'accessing - ActivityGroup' }
-OPUMLInterruptibleActivityRegion >> superGroup: anActivityGroup [
-	(sharedGeneralizations at: #ActivityGroup) superGroup: anActivityGroup
+	"The ActivityGroup immediately containing this ActivityGroup, if it is directly owned by another ActivityGroup."
+	self == self identity ifFalse: [ ^ self identity superGroup ].
+	^ nil
 ]
 
 { #category : 'accessing - NamedElement' }

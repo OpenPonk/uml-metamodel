@@ -6,8 +6,7 @@ Class {
 	#name : 'OPUMLExtensionEnd',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'type',
-		'lower'
+		'type'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Packages',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -42,6 +41,11 @@ OPUMLExtensionEnd >> associationEnd [
 { #category : 'accessing - Property' }
 OPUMLExtensionEnd >> associationEnd: aProperty [
 	(sharedGeneralizations at: #Property) associationEnd: aProperty
+]
+
+{ #category : 'private - ConnectableElement' }
+OPUMLExtensionEnd >> basicEnds [
+	^ (sharedGeneralizations at: #ConnectableElement) basicEnds
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -80,11 +84,6 @@ OPUMLExtensionEnd >> deployedElements [
 ]
 
 { #category : 'accessing - DeploymentTarget' }
-OPUMLExtensionEnd >> deployedElements: aPackageableElement [
-	(sharedGeneralizations at: #DeploymentTarget) deployedElements: aPackageableElement
-]
-
-{ #category : 'accessing - DeploymentTarget' }
 OPUMLExtensionEnd >> deployments [
 	^ (sharedGeneralizations at: #DeploymentTarget) deployments
 ]
@@ -99,19 +98,14 @@ OPUMLExtensionEnd >> ends [
 	^ (sharedGeneralizations at: #ConnectableElement) ends
 ]
 
-{ #category : 'accessing - ConnectableElement' }
-OPUMLExtensionEnd >> ends: aConnectorEnd [
-	(sharedGeneralizations at: #ConnectableElement) ends: aConnectorEnd
-]
-
 { #category : 'accessing - Feature' }
 OPUMLExtensionEnd >> featuringClassifier [
-	^ (sharedGeneralizations at: #Feature) featuringClassifier
-]
-
-{ #category : 'accessing - Feature' }
-OPUMLExtensionEnd >> featuringClassifier: aClassifier [
-	(sharedGeneralizations at: #Feature) featuringClassifier: aClassifier
+	"The Classifiers that have this Feature as a feature."
+	self == self identity ifFalse: [ ^ self identity featuringClassifier ].
+	self datatype ifNotNil: [ :eachElement | ^ eachElement ].
+	self interface ifNotNil: [ :eachElement | ^ eachElement ].
+	self owningAssociation ifNotNil: [ :eachElement | ^ eachElement ].
+	^ self owningClass
 ]
 
 { #category : 'initialization' }
@@ -149,11 +143,6 @@ OPUMLExtensionEnd >> interface: anInterface [
 { #category : 'operations - Property' }
 OPUMLExtensionEnd >> isComposite [
 	^ (sharedGeneralizations at: #Property) isComposite
-]
-
-{ #category : 'accessing - Property' }
-OPUMLExtensionEnd >> isComposite: aBoolean [
-	(sharedGeneralizations at: #Property) isComposite: aBoolean
 ]
 
 { #category : 'accessing - Property' }
@@ -246,15 +235,11 @@ OPUMLExtensionEnd >> isUnique: aBoolean [
 	(sharedGeneralizations at: #MultiplicityElement) isUnique: aBoolean
 ]
 
-{ #category : 'operations - MultiplicityElement' }
-OPUMLExtensionEnd >> lower [
-	^ (sharedGeneralizations at: #MultiplicityElement) lower
-]
-
 { #category : 'accessing' }
-OPUMLExtensionEnd >> lower: anInteger [
+OPUMLExtensionEnd >> lower [
 	"This redefinition changes the default multiplicity of association ends, since model elements are usually extended by 0 or 1 instance of the extension stereotype."
-	lower := anInteger
+
+	^ self lowerBound
 ]
 
 { #category : 'operations' }
@@ -312,19 +297,25 @@ OPUMLExtensionEnd >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtensionEnd >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations - Property' }
 OPUMLExtensionEnd >> opposite [
 	^ (sharedGeneralizations at: #Property) opposite
 ]
 
-{ #category : 'accessing - Property' }
-OPUMLExtensionEnd >> opposite: aProperty [
-	(sharedGeneralizations at: #Property) opposite: aProperty
+{ #category : 'accessing' }
+OPUMLExtensionEnd >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self defaultValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self deployments do: [ :each | collectedElements addIfNotPresent: each ].
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self qualifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Property' }
@@ -362,11 +353,6 @@ OPUMLExtensionEnd >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtensionEnd >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Property' }
 OPUMLExtensionEnd >> qualifiers [
 	^ (sharedGeneralizations at: #Property) qualifiers
@@ -379,12 +365,9 @@ OPUMLExtensionEnd >> qualifiers: aProperty [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLExtensionEnd >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExtensionEnd >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self redefinedProperties asArray
 ]
 
 { #category : 'accessing - Property' }
@@ -399,12 +382,22 @@ OPUMLExtensionEnd >> redefinedProperties: aProperty [
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLExtensionEnd >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
+	"The contexts that this element may be redefined from."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	collectedElements := OrderedCollection new.
+	self datatype ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self interface ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self owningAssociation ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self owningClass ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExtensionEnd >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+{ #category : 'subsetting' }
+OPUMLExtensionEnd >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #association: ifTrue: [ ^ #( #owningAssociation: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - Property' }
@@ -442,11 +435,6 @@ OPUMLExtensionEnd >> type: aStereotype [
 { #category : 'operations - MultiplicityElement' }
 OPUMLExtensionEnd >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLExtensionEnd >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

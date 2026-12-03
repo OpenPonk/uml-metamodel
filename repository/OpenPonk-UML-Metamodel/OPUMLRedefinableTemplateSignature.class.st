@@ -5,9 +5,7 @@ Class {
 	#name : 'OPUMLRedefinableTemplateSignature',
 	#superclass : 'OPUMLElement',
 	#instVars : [
-		'classifier',
-		'extendedSignatures',
-		'inheritedParameters'
+		'extendedSignatures'
 	],
 	#category : 'OpenPonk-UML-Metamodel-Classification',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -17,21 +15,13 @@ Class {
 { #category : 'accessing' }
 OPUMLRedefinableTemplateSignature >> classifier [
 	"The Classifier that owns this RedefinableTemplateSignature."
-	^ classifier
+	^ self template
 ]
 
 { #category : 'accessing' }
 OPUMLRedefinableTemplateSignature >> classifier: aClassifier [
 	"The Classifier that owns this RedefinableTemplateSignature."
-	|anOldClassifier|
-	anOldClassifier := classifier.
-	classifier := aClassifier.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #classifier
-		otherSelector: #ownedTemplateSignature
-		updateFrom: anOldClassifier
-		to: classifier
+	self template: aClassifier
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -69,13 +59,7 @@ OPUMLRedefinableTemplateSignature >> inheritedParameterStub [
 { #category : 'accessing' }
 OPUMLRedefinableTemplateSignature >> inheritedParameters [
 	"The formal template parameters of the extended signatures."
-	^ inheritedParameters ifNil: [ inheritedParameters := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLRedefinableTemplateSignature >> inheritedParameters: aTemplateParameter [
-	"The formal template parameters of the extended signatures."
-	inheritedParameters := aTemplateParameter
+	^ #(  )
 ]
 
 { #category : 'initialization' }
@@ -140,9 +124,16 @@ OPUMLRedefinableTemplateSignature >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRedefinableTemplateSignature >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLRedefinableTemplateSignature >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedParameters do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - TemplateSignature' }
@@ -170,29 +161,24 @@ OPUMLRedefinableTemplateSignature >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLRedefinableTemplateSignature >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLRedefinableTemplateSignature >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLRedefinableTemplateSignature >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ self extendedSignatures asArray
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLRedefinableTemplateSignature >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ self classifier ifNil: [ #(  ) ] ifNotNil: [ :eachElement | { eachElement } ]
 ]
 
-{ #category : 'accessing - RedefinableElement' }
-OPUMLRedefinableTemplateSignature >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+{ #category : 'subsetting' }
+OPUMLRedefinableTemplateSignature >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #parameters ifTrue: [ ^ #( #ownedParameters ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - TemplateSignature' }

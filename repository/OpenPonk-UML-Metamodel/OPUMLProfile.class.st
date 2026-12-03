@@ -48,11 +48,6 @@ OPUMLProfile >> importedMembers [
 	^ (sharedGeneralizations at: #Namespace) importedMembers
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLProfile >> importedMembers: aPackageableElement [
-	(sharedGeneralizations at: #Namespace) importedMembers: aPackageableElement
-]
-
 { #category : 'initialization' }
 OPUMLProfile >> initializeDirectGeneralizations [
 	directGeneralizations := {
@@ -73,36 +68,38 @@ OPUMLProfile >> initializeSharedGeneralizations [
 
 { #category : 'accessing - Namespace' }
 OPUMLProfile >> members [
-	^ (sharedGeneralizations at: #Namespace) members
-]
-
-{ #category : 'accessing - Namespace' }
-OPUMLProfile >> members: aNamedElement [
-	(sharedGeneralizations at: #Namespace) members: aNamedElement
+	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packagedElements do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
 OPUMLProfile >> metaclassReferences [
 	"References a metaclass that may be extended."
-	^ metaclassReferences ifNil: [ metaclassReferences := OrderedCollection new ]
+	^ metaclassReferences ifNil: [ metaclassReferences := (OPUMLToManyLinks on: self identity) slotSelector: #metaclassReferences; beComposite; supersetSelectors: #( #elementImports ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLProfile >> metaclassReferences: anElementImport [
 	"References a metaclass that may be extended."
-	metaclassReferences := anElementImport
+	self metaclassReferences replaceAllWith: anElementImport
 ]
 
 { #category : 'accessing' }
 OPUMLProfile >> metamodelReferences [
 	"References a package containing (directly or indirectly) metaclasses that may be extended."
-	^ metamodelReferences ifNil: [ metamodelReferences := OrderedCollection new ]
+	^ metamodelReferences ifNil: [ metamodelReferences := (OPUMLToManyLinks on: self identity) slotSelector: #metamodelReferences; beComposite; supersetSelectors: #( #packageImports ); yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLProfile >> metamodelReferences: aPackageImport [
 	"References a package containing (directly or indirectly) metaclasses that may be extended."
-	metamodelReferences := aPackageImport
+	self metamodelReferences replaceAllWith: aPackageImport
 ]
 
 { #category : 'operations - Package' }
@@ -135,11 +132,6 @@ OPUMLProfile >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLProfile >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'operations - Package' }
 OPUMLProfile >> nestedPackage [
 	^ (sharedGeneralizations at: #Package) nestedPackage
@@ -148,11 +140,6 @@ OPUMLProfile >> nestedPackage [
 { #category : 'accessing - Package' }
 OPUMLProfile >> nestedPackages [
 	^ (sharedGeneralizations at: #Package) nestedPackages
-]
-
-{ #category : 'accessing - Package' }
-OPUMLProfile >> nestedPackages: aPackage [
-	(sharedGeneralizations at: #Package) nestedPackages: aPackage
 ]
 
 { #category : 'accessing - Package' }
@@ -165,14 +152,34 @@ OPUMLProfile >> nestingPackage: aPackage [
 	(sharedGeneralizations at: #Package) nestingPackage: aPackage
 ]
 
-{ #category : 'accessing - Namespace' }
-OPUMLProfile >> ownedMembers [
-	^ (sharedGeneralizations at: #Namespace) ownedMembers
+{ #category : 'accessing' }
+OPUMLProfile >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedTemplateSignature ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageMerges do: [ :each | collectedElements addIfNotPresent: each ].
+	self packagedElements do: [ :each | collectedElements addIfNotPresent: each ].
+	self profileApplications do: [ :each | collectedElements addIfNotPresent: each ].
+	self templateBindings do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
-OPUMLProfile >> ownedMembers: aNamedElement [
-	(sharedGeneralizations at: #Namespace) ownedMembers: aNamedElement
+OPUMLProfile >> ownedMembers [
+	"A collection of NamedElements owned by the Namespace."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	collectedElements := OrderedCollection new.
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packagedElements do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - Namespace' }
@@ -195,11 +202,6 @@ OPUMLProfile >> ownedStereotypes [
 	^ (sharedGeneralizations at: #Package) ownedStereotypes
 ]
 
-{ #category : 'accessing - Package' }
-OPUMLProfile >> ownedStereotypes: aStereotype [
-	(sharedGeneralizations at: #Package) ownedStereotypes: aStereotype
-]
-
 { #category : 'accessing - TemplateableElement' }
 OPUMLProfile >> ownedTemplateSignature [
 	^ (sharedGeneralizations at: #TemplateableElement) ownedTemplateSignature
@@ -218,11 +220,6 @@ OPUMLProfile >> ownedType [
 { #category : 'accessing - Package' }
 OPUMLProfile >> ownedTypes [
 	^ (sharedGeneralizations at: #Package) ownedTypes
-]
-
-{ #category : 'accessing - Package' }
-OPUMLProfile >> ownedTypes: aType [
-	(sharedGeneralizations at: #Package) ownedTypes: aType
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -280,9 +277,12 @@ OPUMLProfile >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLProfile >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLProfile >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #elementImports ifTrue: [ ^ #( #metaclassReferences ) ].
+	aSlotSelector == #packageImports ifTrue: [ ^ #( #metamodelReferences ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - TemplateableElement' }

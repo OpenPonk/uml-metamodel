@@ -4,9 +4,6 @@ A Type constrains the values represented by a TypedElement.
 Class {
 	#name : 'OPUMLType',
 	#superclass : 'OPUMLElement',
-	#instVars : [
-		'package'
-	],
 	#category : 'OpenPonk-UML-Metamodel-CommonStructure',
 	#package : 'OpenPonk-UML-Metamodel',
 	#tag : 'CommonStructure'
@@ -72,9 +69,15 @@ OPUMLType >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLType >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLType >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -90,17 +93,22 @@ OPUMLType >> owningTemplateParameter: aTemplateParameter [
 { #category : 'accessing' }
 OPUMLType >> package [
 	"Specifies the owning Package of this Type, if any."
-	^ package
+
+	| currentOwner |
+	currentOwner := self owner.
+	(currentOwner isNotNil and: [ currentOwner oclIsKindOf: #Package ]) ifTrue: [ ^ currentOwner ].
+	^ nil
 ]
 
 { #category : 'accessing' }
 OPUMLType >> package: aPackage [
 	"Specifies the owning Package of this Type, if any."
-	package := OPUMLToOneLink
-		on: self identity
-		update: #ownedTypes
-		from: package
-		to: aPackage
+
+	| oldPackage |
+	oldPackage := self package.
+	oldPackage = aPackage ifTrue: [ ^ self ].
+	oldPackage ifNotNil: [ oldPackage packagedElements remove: self identity ifAbsent: [ ] ].
+	aPackage ifNotNil: [ aPackage packagedElements add: self identity ]
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -108,9 +116,10 @@ OPUMLType >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLType >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLType >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

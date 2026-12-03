@@ -14,6 +14,16 @@ Class {
 	#tag : 'StateMachines'
 }
 
+{ #category : 'private - Vertex' }
+OPUMLConnectionPointReference >> basicIncomings [
+	^ (sharedGeneralizations at: #Vertex) basicIncomings
+]
+
+{ #category : 'private - Vertex' }
+OPUMLConnectionPointReference >> basicOutgoings [
+	^ (sharedGeneralizations at: #Vertex) basicOutgoings
+]
+
 { #category : 'accessing - NamedElement' }
 OPUMLConnectionPointReference >> clientDependencies [
 	^ (sharedGeneralizations at: #NamedElement) clientDependencies
@@ -63,11 +73,6 @@ OPUMLConnectionPointReference >> incomings [
 	^ (sharedGeneralizations at: #Vertex) incomings
 ]
 
-{ #category : 'accessing - Vertex' }
-OPUMLConnectionPointReference >> incomings: aTransition [
-	(sharedGeneralizations at: #Vertex) incomings: aTransition
-]
-
 { #category : 'initialization' }
 OPUMLConnectionPointReference >> initializeDirectGeneralizations [
 	directGeneralizations := {
@@ -107,29 +112,25 @@ OPUMLConnectionPointReference >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLConnectionPointReference >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
-]
-
 { #category : 'accessing - Vertex' }
 OPUMLConnectionPointReference >> outgoings [
 	^ (sharedGeneralizations at: #Vertex) outgoings
 ]
 
-{ #category : 'accessing - Vertex' }
-OPUMLConnectionPointReference >> outgoings: aTransition [
-	(sharedGeneralizations at: #Vertex) outgoings: aTransition
+{ #category : 'accessing' }
+OPUMLConnectionPointReference >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLConnectionPointReference >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLConnectionPointReference >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing' }
@@ -141,11 +142,12 @@ OPUMLConnectionPointReference >> state [
 { #category : 'accessing' }
 OPUMLConnectionPointReference >> state: aState [
 	"The State in which the ConnectionPointReference is defined."
-	state := OPUMLToOneLink
-		on: self identity
-		update: #connections
-		from: state
-		to: aState
+	| anOldState |
+	anOldState := state.
+	state := aState.
+	(OPUMLToOneLink on: self identity slot: #state:)
+		oppositeToMany: #connections;
+		updateFrom: anOldState to: state
 ]
 
 { #category : 'accessing - NamedElement' }

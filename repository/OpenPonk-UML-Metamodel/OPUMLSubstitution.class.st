@@ -42,7 +42,12 @@ OPUMLSubstitution >> contract [
 { #category : 'accessing' }
 OPUMLSubstitution >> contract: aClassifier [
 	"The contract with which the substituting classifier complies."
-	contract := aClassifier
+	| anOldContract |
+	anOldContract := contract.
+	contract := aClassifier.
+	(OPUMLToOneLink on: self identity slot: #contract:)
+		supersetSelectors: #( #suppliers );
+		updateFrom: anOldContract to: contract
 ]
 
 { #category : 'initialization' }
@@ -100,9 +105,16 @@ OPUMLSubstitution >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLSubstitution >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLSubstitution >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self mapping ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -120,29 +132,30 @@ OPUMLSubstitution >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLSubstitution >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - Relationship' }
 OPUMLSubstitution >> relatedElements [
-	^ (sharedGeneralizations at: #Relationship) relatedElements
-]
-
-{ #category : 'accessing - Relationship' }
-OPUMLSubstitution >> relatedElements: anElement [
-	(sharedGeneralizations at: #Relationship) relatedElements: anElement
+	"Specifies the elements related by the Relationship."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity relatedElements ].
+	collectedElements := OrderedCollection new.
+	self clients do: [ :each | collectedElements addIfNotPresent: each ].
+	self suppliers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLSubstitution >> sources [
-	^ (sharedGeneralizations at: #DirectedRelationship) sources
+	"Specifies the source Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity sources ].
+	^ self clients asArray
 ]
 
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLSubstitution >> sources: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) sources: anElement
+{ #category : 'subsetting' }
+OPUMLSubstitution >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #clients ifTrue: [ ^ #( #substitutingClassifier: ) ].
+	aSlotSelector == #suppliers ifTrue: [ ^ #( #contract: ) ].
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -154,11 +167,13 @@ OPUMLSubstitution >> substitutingClassifier [
 { #category : 'accessing' }
 OPUMLSubstitution >> substitutingClassifier: aClassifier [
 	"Instances of the substituting classifier are runtime substitutable where instances of the contract classifier are expected."
-	substitutingClassifier := OPUMLToOneLink
-		on: self identity
-		update: #substitutions
-		from: substitutingClassifier
-		to: aClassifier
+	| anOldSubstitutingClassifier |
+	anOldSubstitutingClassifier := substitutingClassifier.
+	substitutingClassifier := aClassifier.
+	(OPUMLToOneLink on: self identity slot: #substitutingClassifier:)
+		oppositeToMany: #substitutions;
+		supersetSelectors: #( #clients );
+		updateFrom: anOldSubstitutingClassifier to: substitutingClassifier
 ]
 
 { #category : 'accessing - Dependency' }
@@ -173,12 +188,9 @@ OPUMLSubstitution >> suppliers: aNamedElement [
 
 { #category : 'accessing - DirectedRelationship' }
 OPUMLSubstitution >> targets [
-	^ (sharedGeneralizations at: #DirectedRelationship) targets
-]
-
-{ #category : 'accessing - DirectedRelationship' }
-OPUMLSubstitution >> targets: anElement [
-	(sharedGeneralizations at: #DirectedRelationship) targets: anElement
+	"Specifies the target Element(s) of the DirectedRelationship."
+	self == self identity ifFalse: [ ^ self identity targets ].
+	^ self suppliers asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }

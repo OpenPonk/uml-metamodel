@@ -70,6 +70,17 @@ OPUMLLinkEndCreationData >> isReplaceAll: aBoolean [
 	isReplaceAll := aBoolean
 ]
 
+{ #category : 'accessing' }
+OPUMLLinkEndCreationData >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self qualifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - LinkEndData' }
 OPUMLLinkEndCreationData >> qualifiers [
 	^ (sharedGeneralizations at: #LinkEndData) qualifiers

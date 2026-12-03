@@ -6,11 +6,8 @@ Class {
 	#superclass : 'OPUMLElement',
 	#instVars : [
 		'elementImports',
-		'importedMembers',
-		'members',
-		'packageImports',
 		'ownedRules',
-		'ownedMembers'
+		'packageImports'
 	],
 	#category : 'OpenPonk-UML-Metamodel-CommonStructure',
 	#package : 'OpenPonk-UML-Metamodel',
@@ -30,15 +27,13 @@ OPUMLNamespace >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLNamespace >> elementImports [
 	"References the ElementImports owned by the Namespace."
-	^ elementImports ifNil: [ elementImports := OPUMLToManyLinks on: self identity opposite: #importingNamespace: ]
+	^ elementImports ifNil: [ elementImports := (OPUMLToManyLinks on: self identity opposite: #importingNamespace:) slotSelector: #elementImports; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLNamespace >> elementImports: anElementImport [
 	"References the ElementImports owned by the Namespace."
-	self elementImports
-		removeAll;
-		addAll: anElementImport
+	self elementImports replaceAllWith: anElementImport
 ]
 
 { #category : 'operations - stubs' }
@@ -93,13 +88,7 @@ OPUMLNamespace >> importedMemberStub [
 { #category : 'accessing' }
 OPUMLNamespace >> importedMembers [
 	"References the PackageableElements that are members of this Namespace as a result of either PackageImports or ElementImports."
-	^ importedMembers ifNil: [ importedMembers := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLNamespace >> importedMembers: aPackageableElement [
-	"References the PackageableElements that are members of this Namespace as a result of either PackageImports or ElementImports."
-	importedMembers := aPackageableElement
+	^ #(  )
 ]
 
 { #category : 'initialization' }
@@ -118,13 +107,12 @@ OPUMLNamespace >> initializeSharedGeneralizations [
 { #category : 'accessing' }
 OPUMLNamespace >> members [
 	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
-	^ members ifNil: [ members := OrderedCollection new ]
-]
-
-{ #category : 'accessing' }
-OPUMLNamespace >> members: aNamedElement [
-	"A collection of NamedElements identifiable within the Namespace, either by being owned or by being introduced by importing or inheritance."
-	members := aNamedElement
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity members ].
+	collectedElements := OrderedCollection new.
+	self importedMembers do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'operations - stubs' }
@@ -164,61 +152,54 @@ OPUMLNamespace >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLNamespace >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLNamespace >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self elementImports do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedRules do: [ :each | collectedElements addIfNotPresent: each ].
+	self packageImports do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
 OPUMLNamespace >> ownedMembers [
 	"A collection of NamedElements owned by the Namespace."
-	^ ownedMembers ifNil: [ ownedMembers := OPUMLToManyLinks on: self identity opposite: #namespace: ]
-]
-
-{ #category : 'accessing' }
-OPUMLNamespace >> ownedMembers: aNamedElement [
-	"A collection of NamedElements owned by the Namespace."
-	self ownedMembers
-		removeAll;
-		addAll: aNamedElement
+	self == self identity ifFalse: [ ^ self identity ownedMembers ].
+	^ self ownedRules asArray
 ]
 
 { #category : 'accessing' }
 OPUMLNamespace >> ownedRules [
 	"Specifies a set of Constraints owned by this Namespace."
-	^ ownedRules ifNil: [ ownedRules := OPUMLToManyLinks on: self identity opposite: #context: ]
+	^ ownedRules ifNil: [ ownedRules := (OPUMLToManyLinks on: self identity opposite: #context:) slotSelector: #ownedRules; beComposite; beNamespaceMember; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLNamespace >> ownedRules: aConstraint [
 	"Specifies a set of Constraints owned by this Namespace."
-	self ownedRules
-		removeAll;
-		addAll: aConstraint
+	self ownedRules replaceAllWith: aConstraint
 ]
 
 { #category : 'accessing' }
 OPUMLNamespace >> packageImports [
 	"References the PackageImports owned by the Namespace."
-	^ packageImports ifNil: [ packageImports := OPUMLToManyLinks on: self identity opposite: #importingNamespace: ]
+	^ packageImports ifNil: [ packageImports := (OPUMLToManyLinks on: self identity opposite: #importingNamespace:) slotSelector: #packageImports; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLNamespace >> packageImports: aPackageImport [
 	"References the PackageImports owned by the Namespace."
-	self packageImports
-		removeAll;
-		addAll: aPackageImport
+	self packageImports replaceAllWith: aPackageImport
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLNamespace >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLNamespace >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

@@ -22,11 +22,17 @@ OPUMLVariable >> activityScope [
 { #category : 'accessing' }
 OPUMLVariable >> activityScope: anActivity [
 	"An Activity that owns the Variable."
-	activityScope := OPUMLToOneLink
-		on: self identity
-		update: #variables
-		from: activityScope
-		to: anActivity
+	| anOldActivityScope |
+	anOldActivityScope := activityScope.
+	activityScope := anActivity.
+	(OPUMLToOneLink on: self identity slot: #activityScope:)
+		oppositeToMany: #variables;
+		updateFrom: anOldActivityScope to: activityScope
+]
+
+{ #category : 'private - ConnectableElement' }
+OPUMLVariable >> basicEnds [
+	^ (sharedGeneralizations at: #ConnectableElement) basicEnds
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -42,11 +48,6 @@ OPUMLVariable >> clientDependencies: aDependency [
 { #category : 'accessing - ConnectableElement' }
 OPUMLVariable >> ends [
 	^ (sharedGeneralizations at: #ConnectableElement) ends
-]
-
-{ #category : 'accessing - ConnectableElement' }
-OPUMLVariable >> ends: aConnectorEnd [
-	(sharedGeneralizations at: #ConnectableElement) ends: aConnectorEnd
 ]
 
 { #category : 'initialization' }
@@ -109,11 +110,6 @@ OPUMLVariable >> lower [
 	^ (sharedGeneralizations at: #MultiplicityElement) lower
 ]
 
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLVariable >> lower: anInteger [
-	(sharedGeneralizations at: #MultiplicityElement) lower: anInteger
-]
-
 { #category : 'operations - MultiplicityElement' }
 OPUMLVariable >> lowerBound [
 	^ (sharedGeneralizations at: #MultiplicityElement) lowerBound
@@ -154,9 +150,17 @@ OPUMLVariable >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLVariable >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLVariable >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self lowerValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self upperValue ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -174,11 +178,6 @@ OPUMLVariable >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLVariable >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing' }
 OPUMLVariable >> scope [
 	"A StructuredActivityNode that owns the Variable."
@@ -188,11 +187,18 @@ OPUMLVariable >> scope [
 { #category : 'accessing' }
 OPUMLVariable >> scope: aStructuredActivityNode [
 	"A StructuredActivityNode that owns the Variable."
-	scope := OPUMLToOneLink
-		on: self identity
-		update: #variables
-		from: scope
-		to: aStructuredActivityNode
+	| anOldScope |
+	anOldScope := scope.
+	scope := aStructuredActivityNode.
+	(OPUMLToOneLink on: self identity slot: #scope:)
+		oppositeToMany: #variables;
+		updateFrom: anOldScope to: scope
+]
+
+{ #category : 'subsetting' }
+OPUMLVariable >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ConnectableElement' }
@@ -218,11 +224,6 @@ OPUMLVariable >> type: aType [
 { #category : 'operations - MultiplicityElement' }
 OPUMLVariable >> upper [
 	^ (sharedGeneralizations at: #MultiplicityElement) upper
-]
-
-{ #category : 'accessing - MultiplicityElement' }
-OPUMLVariable >> upper: anUnlimitedNatural [
-	(sharedGeneralizations at: #MultiplicityElement) upper: anUnlimitedNatural
 ]
 
 { #category : 'operations - MultiplicityElement' }

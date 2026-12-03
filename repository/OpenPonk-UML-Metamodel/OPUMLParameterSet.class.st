@@ -26,13 +26,13 @@ OPUMLParameterSet >> clientDependencies: aDependency [
 { #category : 'accessing' }
 OPUMLParameterSet >> conditions [
 	"A constraint that should be satisfied for the owner of the Parameters in an input ParameterSet to start execution using the values provided for those Parameters, or the owner of the Parameters in an output ParameterSet to end execution providing the values for those Parameters, if all preconditions and conditions on input ParameterSets were satisfied."
-	^ conditions ifNil: [ conditions := OrderedCollection new ]
+	^ conditions ifNil: [ conditions := (OPUMLToManyLinks on: self identity) slotSelector: #conditions; beComposite; yourself ]
 ]
 
 { #category : 'accessing' }
 OPUMLParameterSet >> conditions: aConstraint [
 	"A constraint that should be satisfied for the owner of the Parameters in an input ParameterSet to start execution using the values provided for those Parameters, or the owner of the Parameters in an output ParameterSet to end execution providing the values for those Parameters, if all preconditions and conditions on input ParameterSets were satisfied."
-	conditions := aConstraint
+	self conditions replaceAllWith: aConstraint
 ]
 
 { #category : 'initialization' }
@@ -73,9 +73,16 @@ OPUMLParameterSet >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLParameterSet >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLParameterSet >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self conditions do: [ :each | collectedElements addIfNotPresent: each ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing' }
@@ -87,19 +94,12 @@ OPUMLParameterSet >> parameters [
 { #category : 'accessing' }
 OPUMLParameterSet >> parameters: aParameter [
 	"Parameters in the ParameterSet."
-	self parameters
-		removeAll;
-		addAll: aParameter
+	self parameters replaceAllWith: aParameter
 ]
 
 { #category : 'accessing - NamedElement' }
 OPUMLParameterSet >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
-]
-
-{ #category : 'accessing - NamedElement' }
-OPUMLParameterSet >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
 ]
 
 { #category : 'accessing - NamedElement' }

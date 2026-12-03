@@ -45,6 +45,18 @@ OPUMLConnectableElementTemplateParameter >> ownedDefault: aParameterableElement 
 	(sharedGeneralizations at: #TemplateParameter) ownedDefault: aParameterableElement
 ]
 
+{ #category : 'accessing' }
+OPUMLConnectableElementTemplateParameter >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self ownedDefault ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedParameteredElement ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - TemplateParameter' }
 OPUMLConnectableElementTemplateParameter >> ownedParameteredElement [
 	^ (sharedGeneralizations at: #TemplateParameter) ownedParameteredElement
@@ -64,15 +76,12 @@ OPUMLConnectableElementTemplateParameter >> parameteredElement [
 { #category : 'accessing' }
 OPUMLConnectableElementTemplateParameter >> parameteredElement: aConnectableElement [
 	"The ConnectableElement for this ConnectableElementTemplateParameter."
-	|anOldParameteredElement|
+	| anOldParameteredElement |
 	anOldParameteredElement := parameteredElement.
 	parameteredElement := aConnectableElement.
-	OPUMLToOneLink
-		on: self identity
-		thisSelector: #parameteredElement
-		otherSelector: #templateParameter
-		updateFrom: anOldParameteredElement
-		to: parameteredElement
+	(OPUMLToOneLink on: self identity slot: #parameteredElement:)
+		oppositeToOne: #templateParameter:;
+		updateFrom: anOldParameteredElement to: parameteredElement
 ]
 
 { #category : 'accessing - TemplateParameter' }
@@ -83,4 +92,11 @@ OPUMLConnectableElementTemplateParameter >> signature [
 { #category : 'accessing - TemplateParameter' }
 OPUMLConnectableElementTemplateParameter >> signature: aTemplateSignature [
 	(sharedGeneralizations at: #TemplateParameter) signature: aTemplateSignature
+]
+
+{ #category : 'subsetting' }
+OPUMLConnectableElementTemplateParameter >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #default: ifTrue: [ ^ #( #ownedDefault: ) ].
+	aSlotSelector == #parameteredElement: ifTrue: [ ^ #( #ownedParameteredElement: ) ].
+	^ #(  )
 ]

@@ -21,7 +21,12 @@ OPUMLChangeEvent >> changeExpression [
 { #category : 'accessing' }
 OPUMLChangeEvent >> changeExpression: aValueSpecification [
 	"A Boolean-valued ValueSpecification that will result in a ChangeEvent whenever its value changes from false to true."
-	changeExpression := aValueSpecification
+	| anOldChangeExpression |
+	anOldChangeExpression := changeExpression.
+	changeExpression := aValueSpecification.
+	(OPUMLToOneLink on: self identity slot: #changeExpression:)
+		beComposite;
+		updateFrom: anOldChangeExpression to: changeExpression
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -75,9 +80,16 @@ OPUMLChangeEvent >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLChangeEvent >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLChangeEvent >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self changeExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - ParameterableElement' }
@@ -95,9 +107,10 @@ OPUMLChangeEvent >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLChangeEvent >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
+{ #category : 'subsetting' }
+OPUMLChangeEvent >> subsetSelectorsFor: aSlotSelector [
+	aSlotSelector == #templateParameter: ifTrue: [ ^ #( #owningTemplateParameter: ) ].
+	^ #(  )
 ]
 
 { #category : 'accessing - ParameterableElement' }

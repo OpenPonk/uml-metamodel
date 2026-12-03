@@ -70,6 +70,17 @@ OPUMLLinkEndDestructionData >> isDestroyDuplicates: aBoolean [
 	isDestroyDuplicates := aBoolean
 ]
 
+{ #category : 'accessing' }
+OPUMLLinkEndDestructionData >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	self qualifiers do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
+]
+
 { #category : 'accessing - LinkEndData' }
 OPUMLLinkEndDestructionData >> qualifiers [
 	^ (sharedGeneralizations at: #LinkEndData) qualifiers

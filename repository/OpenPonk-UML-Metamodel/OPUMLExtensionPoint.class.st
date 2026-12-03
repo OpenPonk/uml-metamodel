@@ -71,9 +71,15 @@ OPUMLExtensionPoint >> namespace [
 	^ (sharedGeneralizations at: #NamedElement) namespace
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtensionPoint >> namespace: aNamespace [
-	(sharedGeneralizations at: #NamedElement) namespace: aNamespace
+{ #category : 'accessing' }
+OPUMLExtensionPoint >> ownedElements [
+	"The Elements owned by this Element."
+	| collectedElements |
+	self == self identity ifFalse: [ ^ self identity ownedElements ].
+	collectedElements := OrderedCollection new.
+	self nameExpression ifNotNil: [ :eachElement | collectedElements addIfNotPresent: eachElement ].
+	self ownedComments do: [ :each | collectedElements addIfNotPresent: each ].
+	^ collectedElements asArray
 ]
 
 { #category : 'accessing - NamedElement' }
@@ -81,29 +87,18 @@ OPUMLExtensionPoint >> qualifiedName [
 	^ (sharedGeneralizations at: #NamedElement) qualifiedName
 ]
 
-{ #category : 'accessing - NamedElement' }
-OPUMLExtensionPoint >> qualifiedName: aString [
-	(sharedGeneralizations at: #NamedElement) qualifiedName: aString
-]
-
 { #category : 'accessing - RedefinableElement' }
 OPUMLExtensionPoint >> redefinedElements [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinedElements
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExtensionPoint >> redefinedElements: aRedefinableElement [
-	(sharedGeneralizations at: #RedefinableElement) redefinedElements: aRedefinableElement
+	"The RedefinableElement that is being redefined by this element."
+	self == self identity ifFalse: [ ^ self identity redefinedElements ].
+	^ #(  )
 ]
 
 { #category : 'accessing - RedefinableElement' }
 OPUMLExtensionPoint >> redefinitionContexts [
-	^ (sharedGeneralizations at: #RedefinableElement) redefinitionContexts
-]
-
-{ #category : 'accessing - RedefinableElement' }
-OPUMLExtensionPoint >> redefinitionContexts: aClassifier [
-	(sharedGeneralizations at: #RedefinableElement) redefinitionContexts: aClassifier
+	"The contexts that this element may be redefined from."
+	self == self identity ifFalse: [ ^ self identity redefinitionContexts ].
+	^ #(  )
 ]
 
 { #category : 'accessing' }
@@ -115,11 +110,12 @@ OPUMLExtensionPoint >> useCase [
 { #category : 'accessing' }
 OPUMLExtensionPoint >> useCase: anUseCase [
 	"The UseCase that owns this ExtensionPoint."
-	useCase := OPUMLToOneLink
-		on: self identity
-		update: #extensionPoints
-		from: useCase
-		to: anUseCase
+	| anOldUseCase |
+	anOldUseCase := useCase.
+	useCase := anUseCase.
+	(OPUMLToOneLink on: self identity slot: #useCase:)
+		oppositeToMany: #extensionPoints;
+		updateFrom: anOldUseCase to: useCase
 ]
 
 { #category : 'accessing - NamedElement' }
