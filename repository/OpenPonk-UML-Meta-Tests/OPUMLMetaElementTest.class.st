@@ -10,6 +10,48 @@ Class {
 }
 
 { #category : 'tests' }
+OPUMLMetaElementTest >> testExtensionEndOppositeAndIsNavigableResolveThroughIdentity [
+
+	| extension extensionEnd baseProperty reversedExtension reversedExtensionEnd reversedBaseProperty |
+	self assert: OPUMLExtensionEnd new opposite identicalTo: nil.
+	extension := OPUMLExtension new.
+	extensionEnd := OPUMLExtensionEnd new
+		                owningAssociation: extension;
+		                association: extension;
+		                yourself.
+	baseProperty := OPUMLProperty new
+		                association: extension;
+		                yourself.
+	extension memberEnds
+		add: extensionEnd;
+		add: baseProperty.
+	extension ownedEnd: extensionEnd.
+
+	self assert: extensionEnd opposite identicalTo: baseProperty.
+	self assert: baseProperty opposite identicalTo: extensionEnd.
+	self
+		deny: extensionEnd isNavigable
+		description: 'ExtensionEnd not in navigableOwnedEnds and without owningClass must not be navigable'.
+	extension navigableOwnedEnds add: extensionEnd.
+	self assert: extensionEnd isNavigable description: 'ExtensionEnd included in association navigableOwnedEnds must be navigable'.
+
+	reversedExtension := OPUMLExtension new.
+	reversedBaseProperty := OPUMLProperty new
+		                        association: reversedExtension;
+		                        yourself.
+	reversedExtensionEnd := OPUMLExtensionEnd new
+		                        owningAssociation: reversedExtension;
+		                        association: reversedExtension;
+		                        yourself.
+	reversedExtension memberEnds
+		add: reversedBaseProperty;
+		add: reversedExtensionEnd.
+	reversedExtension ownedEnd: reversedExtensionEnd.
+	self assert: reversedExtensionEnd opposite identicalTo: reversedBaseProperty.
+	self assert: reversedBaseProperty opposite identicalTo: reversedExtensionEnd
+]
+
+{ #category : 'tests' }
 OPUMLMetaElementTest >> testOclClassifierNameFromAndUmlClassName [
 
 	| umlClass |

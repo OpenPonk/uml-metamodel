@@ -304,7 +304,7 @@ OPUMLProperty >> isNavigable [
 
 	"{OCL} result = (not classifier->isEmpty() or association.navigableOwnedEnd->includes(self))"
 
-	^ owningClass isNotNil or: [ association isNotNil and: [ association navigableOwnedEnds includes: self ] ]
+	^ owningClass isNotNil or: [ association isNotNil and: [ association navigableOwnedEnds includes: self identity ] ]
 ]
 
 { #category : 'operations - stubs' }
@@ -414,7 +414,7 @@ else
 endif)"
 
 	(association isNotNil and: [ association memberEnds size = 2 ]) ifFalse: [ ^ nil ].
-	^ association memberEnds detect: [ :each | each ~= self ]
+	^ association memberEnds detect: [ :each | each ~= self identity ]
 ]
 
 { #category : 'operations - stubs' }
